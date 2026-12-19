@@ -9,8 +9,9 @@
     "start": "node server.js",
     "seed": "node seed/categorySeed.js",
     "seed:admin": "node seed/admin.js",
-    "test": "node --test test/unit.test.js",
-    "test:integration": "node --test test/integration.test.js"
+    "test": "node --test test/unit.test.js test/stagingConfig.test.js",
+    "test:integration": "node --test test/integration.test.js",
+    "check:staging": "node scripts/checkStaging.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
