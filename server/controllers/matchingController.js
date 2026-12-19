@@ -9,7 +9,8 @@ export const matchWorkers = async (req, res, next) => {
   try {
     const { service, description, location, date, budget, experienceRequired } = req.body || {};
 
-    if (!service && !description) {
+    if ([service,description,location].some(v=>v!==undefined&&(typeof v!=='string'||v.length>500)) || [budget,experienceRequired].some(v=>v!==undefined&&(!Number.isFinite(v)||v<0))) return res.status(400).json({message:'Invalid matching requirements'});
+    if (!service?.trim() && !description?.trim()) {
       return res.status(400).json({
         success: false,
         message: 'Please provide at least a service title or description for matching'

@@ -9,7 +9,7 @@ export const registerRules = [
     .trim()
     .notEmpty().withMessage('Email is required')
     .isEmail().withMessage('Invalid email format')
-    .normalizeEmail(),
+    .toLowerCase(),
   body('phone')
     .optional({ checkFalsy: true })
     .trim()
@@ -39,7 +39,7 @@ export const loginRules = [
     .trim()
     .notEmpty().withMessage('Email is required')
     .isEmail().withMessage('Invalid email format')
-    .normalizeEmail(),
+    .toLowerCase(),
   body('password')
     .notEmpty().withMessage('Password is required')
 ];

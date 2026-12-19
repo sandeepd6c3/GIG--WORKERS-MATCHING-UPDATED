@@ -13,8 +13,8 @@ const Home = () => {
   const [featuredWorkers, setFeaturedWorkers] = useState([]);
 
   useEffect(() => {
-    categoryService.getCategories().then(res => setCategories(res.slice(0, 4)));
-    workerService.getWorkers().then(res => setFeaturedWorkers(res.data?.slice(0, 3) || []));
+    categoryService.getCategories().then(res => setCategories(res.slice(0, 4))).catch(()=>setCategories([]));
+    workerService.getWorkers().then(res => setFeaturedWorkers(res.data?.slice(0, 3) || [])).catch(()=>setFeaturedWorkers([]));
   }, []);
 
   const handleSearch = ({ search, location }) => {

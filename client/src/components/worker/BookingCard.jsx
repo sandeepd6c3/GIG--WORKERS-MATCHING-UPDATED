@@ -69,6 +69,8 @@ const BookingCard = ({ booking, onStatusUpdate }) => {
         </p>
       )}
 
+      {booking.status === 'accepted' && onStatusUpdate && <button onClick={()=>onStatusUpdate(booking._id,'in_progress')} className="btn btn-primary">Start job</button>}
+      {booking.status === 'in_progress' && onStatusUpdate && <button onClick={()=>onStatusUpdate(booking._id,'completed')} className="btn btn-primary">Complete job</button>}
       {booking.status === 'pending' && onStatusUpdate && (
         <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem' }}>
           <button onClick={() => onStatusUpdate(booking._id, 'accepted')} className="btn btn-primary btn-sm" style={{ flex: 1 }}>

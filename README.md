@@ -1,51 +1,17 @@
-# GIG-Workers-Matching-main
+# GIG MATCH AI — MERN marketplace
 
-GIG Workers Matching Platform - Full Stack MERN Application.
+React/Vite customer, worker and admin portals; Express API and MongoDB Atlas for accounts, verification, booking, payments, reviews, notifications and deterministic worker matching.
 
-## Project Structure
+**Setup, environment variables, test commands, deployment and outstanding release requirements:** [PRODUCTION-READINESS.md](PRODUCTION-READINESS.md).
 
-```
-GIG-Workers-Matching-main/
-│
-├── client/                 ← React Frontend
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── layouts/
-│   │   ├── services/
-│   │   ├── context/
-│   │   ├── hooks/
-│   │   ├── assets/
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   │
-│   ├── public/
-│   ├── package.json
-│   └── vite.config.js
-│
-├── server/                 ← Node + Express Backend
-│   ├── config/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── utils/
-│   ├── validators/
-│   ├── .env
-│   ├── package.json
-│   └── server.js
-│
-├── .gitignore
-├── README.md
-└── package.json            ← root package
-```
+Run locally after configuring the example environment files:
 
-## Getting Started
-
-```bash
-# Install dependencies
-npm run install-all
-
-# Start client and server concurrently
+```sh
+npm ci
+npm ci --prefix server
+npm ci --prefix client
+npm --prefix server run seed
 npm run dev
 ```
+
+This branch removes runtime demo authentication and fake payments. It requires a real MongoDB replica set. Never commit credentials.

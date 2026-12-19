@@ -31,13 +31,10 @@ const Profile = () => {
     try {
       const updated = await api.put('/users/profile', {
         name: formData.name,
-        phone: formData.phone,
+        phone: user?.phone || '',
         address: formData.address
       });
-      if (updated.data) {
-        setUser(updated.data);
-        localStorage.setItem('gigmatch_user', JSON.stringify(updated.data));
-      }
+      if (updated?._id) setUser(updated);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
@@ -162,7 +159,7 @@ const Profile = () => {
             type="email"
             className="form-control"
             value={formData.email}
-            onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            readOnly
           />
         </div>
 
@@ -172,7 +169,7 @@ const Profile = () => {
             type="text"
             className="form-control"
             value={formData.phone}
-            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+            readOnly
           />
         </div>
 

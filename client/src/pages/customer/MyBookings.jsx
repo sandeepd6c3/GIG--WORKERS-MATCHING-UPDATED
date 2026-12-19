@@ -1,16 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import bookingService from '../../services/bookingService';
+import api from '../../services/api';
+import {payBooking} from '../../services/paymentService';
 import Loader from '../../components/common/Loader';
 import { formatDate, formatTime, formatCurrency } from '../../utils/helpers';
 import { Calendar, Clock, MapPin } from 'lucide-react';
 
 const MyBookings = () => {
   const [bookings, setBookings] = useState([]);
+  const [reviewing,setReviewing]=useState(null);
+  const [rating,setRating]=useState(5),[comment,setComment]=useState('');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     bookingService.getMyBookings()
-      .then(res => setBookings(res))
+      .then(res => setBookings(res)).catch(err=>alert(err.message))
       .finally(() => setLoading(false));
   }, []);
 
@@ -32,6 +36,9 @@ const MyBookings = () => {
         <p style={{ color: 'var(--text-muted)' }}>Track and manage your scheduled gig services</p>
       </div>
 
+      {reviewing && <form className="card-white" style={{marginBottom:'1rem'}} onSubmit={async e=>{e.preventDefault();try{await api.post('/reviews',{bookingId:reviewing._id,workerId:reviewing.workerId?._id||reviewing.workerId,rating,comment});setReviewing(null);alert('Review submitted');}catch(err){alert(err.message);}}}>
+        <label>Rating <select className="form-control" value={rating} onChange={e=>setRating(Number(e.target.value))}>{[5,4,3,2,1].map(n=><option key={n}>{n}</option>)}</select></label><label>Review<textarea className="form-control" maxLength={2000} value={comment} onChange={e=>setComment(e.target.value)}/></label><button className="btn btn-primary">Submit review</button><button type="button" className="btn btn-outline" onClick={()=>setReviewing(null)}>Cancel</button>
+      </form>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         {bookings.length > 0 ? (
           bookings.map((b) => {
@@ -75,13 +82,12 @@ const MyBookings = () => {
                   </span>
                   <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-main)' }}>{formatCurrency(b.totalAmount)}</div>
                   
-                  {b.status === 'completed' && !b.isPaid && (
+                  {b.status === 'completed' && b.paymentStatus !== 'completed' && (
                     <button
                       onClick={async () => {
                         try {
-                          await bookingService.updateBookingStatus(b._id, 'completed');
-                          alert(`Payment of ${formatCurrency(b.totalAmount)} processed successfully via Razorpay!`);
-                          setBookings(prev => prev.map(item => item._id === b._id ? { ...item, isPaid: true } : item));
+                          const updated = await payBooking(b._id);
+                          setBookings(prev => prev.map(item => item._id === b._id ? updated : item));
                         } catch (err) {
                           alert(err.message || 'Payment processing failed');
                         }
@@ -92,7 +98,9 @@ const MyBookings = () => {
                       💳 Pay Now
                     </button>
                   )}
-                  {b.isPaid && (
+                  {['pending','accepted'].includes(b.status) && <button className="btn btn-outline btn-sm" onClick={async()=>{try{const updated=await bookingService.updateBookingStatus(b._id,'cancelled');setBookings(prev=>prev.map(item=>item._id===b._id?updated:item));}catch(e){alert(e.message);}}}>Cancel booking</button>}
+                  {b.status==='completed' && <button className="btn btn-outline btn-sm" onClick={()=>{setReviewing(b);setRating(5);setComment('');}}>Write review</button>}
+                  {b.paymentStatus === 'completed' && (
                     <span style={{ fontSize: '0.75rem', color: 'var(--accent-green)', fontWeight: 600 }}>✓ Paid Online</span>
                   )}
                 </div>

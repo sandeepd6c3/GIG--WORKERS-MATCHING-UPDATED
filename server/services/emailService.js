@@ -1,6 +1,6 @@
 import nodemailer from 'nodemailer';
 
-export const TEST_EMAIL_INBOX = new Map();
+
 
 /**
  * Production-grade email delivery service for OTPs.
@@ -27,19 +27,6 @@ export const sendOTPEmail = async ({ to, otp, purpose = 'authentication' }) => {
     </div>
   `;
 
-  // 1. Test / Development verification using Nodemailer JSON transport
-  if (process.env.NODE_ENV === 'test' || emailProvider === 'test') {
-    const transporter = nodemailer.createTransport({ jsonTransport: true });
-    const info = await transporter.sendMail({
-      from: fromAddress,
-      to,
-      subject,
-      html: htmlContent
-    });
-    TEST_EMAIL_INBOX.set(to.toLowerCase(), { otp, info });
-    return { success: true, provider: 'test-transport' };
-  }
-
   // 2. Resend Provider
   if (emailProvider === 'resend' || process.env.RESEND_API_KEY) {
     const apiKey = process.env.RESEND_API_KEY;
@@ -49,6 +36,7 @@ export const sendOTPEmail = async ({ to, otp, purpose = 'authentication' }) => {
 
     const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: {
         'Authorization': `Bearer ${apiKey}`,
         'Content-Type': 'application/json'

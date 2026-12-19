@@ -1,11 +1,10 @@
-import mongoose from 'mongoose';
 import Worker from '../models/Worker.js';
-import { DEFAULT_VERIFIED_WORKERS } from '../utils/defaultWorkers.js';
+import {publicWorker} from '../utils/publicWorker.js';
 
 /**
  * Normalizes string for keyword matching
  */
-const cleanText = (str = '') => str.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
+const cleanText = (str = '') => String(str || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
 
 /**
  * Calculates matching score between customer request and a worker profile
@@ -52,7 +51,7 @@ export const calculateMatchScore = (worker, requirements) => {
     const cleanTitle = cleanText(worker.title);
     const cleanService = cleanText(service);
 
-    if (cleanService && (cleanCategory.includes(cleanService) || cleanTitle.includes(cleanService) || cleanService.includes(cleanCategory))) {
+    if (cleanService && (cleanCategory.includes(cleanService) || cleanTitle.includes(cleanService) || (cleanCategory && cleanService.includes(cleanCategory)))) {
       skillPoints = 100;
     } else {
       const matchRatio = matchedTokens / queryTokens.size;
@@ -67,7 +66,7 @@ export const calculateMatchScore = (worker, requirements) => {
   if (location && location.trim()) {
     const targetLoc = cleanText(location);
     const workerLoc = cleanText(worker.location || '');
-    if (workerLoc.includes(targetLoc) || targetLoc.includes(workerLoc)) {
+    if (workerLoc && (workerLoc.includes(targetLoc) || targetLoc.includes(workerLoc))) {
       locationPoints = 100;
     } else {
       // Partial word overlap
@@ -89,11 +88,11 @@ export const calculateMatchScore = (worker, requirements) => {
 
   // 4. Rating & Reviews Match (10%)
   // Rating 5.0 -> 100, 4.0 -> 80, etc.
-  const rawRating = Number(worker.averageRating) || 4.5;
+  const rawRating = Number(worker.averageRating) || 0;
   const ratingPoints = Math.min(100, Math.round((rawRating / 5.0) * 100));
 
   // 5. Experience Match (10%)
-  const workerExp = Number(worker.experienceYears) || 5;
+  const workerExp = Number(worker.experienceYears) || 0;
   let experiencePoints = 80;
   if (experienceRequired) {
     const reqExp = Number(experienceRequired);
@@ -104,12 +103,12 @@ export const calculateMatchScore = (worker, requirements) => {
     }
   } else {
     // Standard scaling based on experience tiers (up to 10 years = 100%)
-    experiencePoints = Math.min(100, Math.round(Math.max(50, (workerExp / 10) * 100)));
+    experiencePoints = Math.min(100, Math.round(Math.max(0, (workerExp / 10) * 100)));
   }
 
   // 6. Budget / Price Compatibility (10%)
   let pricePoints = 85;
-  const workerRate = Number(worker.hourlyRate) || 50;
+  const workerRate = Number(worker.hourlyRate) || 0;
   if (budget && Number(budget) > 0) {
     const targetBudget = Number(budget);
     if (workerRate <= targetBudget) {
@@ -150,38 +149,20 @@ export const calculateMatchScore = (worker, requirements) => {
  * Finds and ranks verified workers matching customer request
  */
 export const rankMatchingWorkers = async (requirements = {}) => {
-  let eligibleWorkers = [];
-
-  try {
-    // Only query Mongo if connected (readyState === 1)
-    if (mongoose.connection && mongoose.connection.readyState === 1) {
-      const filter = {
-        isVerified: { $ne: false }
-      };
-      eligibleWorkers = await Worker.find(filter).populate('userId', 'name email phone avatar').maxTimeMS(2000);
-    }
-  } catch (err) {
-    eligibleWorkers = [];
-  }
-
-  // Fallback to default verified dataset if database is offline or empty
-  if (!eligibleWorkers || eligibleWorkers.length === 0) {
-    eligibleWorkers = DEFAULT_VERIFIED_WORKERS.filter(w => w.isVerified !== false);
-  }
-
+  const eligibleWorkers = (await Worker.find({isVerified:true,isAvailable:true}).populate({path:'userId',select:'name avatar',match:{isActive:true}}).limit(500)).filter(w=>w.userId);
   const ranked = eligibleWorkers.map(worker => {
     const { matchScore, breakdown } = calculateMatchScore(worker, requirements);
     return {
-      worker,
+      worker:publicWorker(worker),
       matchScore,
       breakdown
     };
   });
 
   // Sort descending by match score
-  ranked.sort((a, b) => b.matchScore - a.matchScore);
+  ranked.sort((a, b) => b.matchScore - a.matchScore || String(a.worker._id).localeCompare(String(b.worker._id)));
 
-  return ranked;
+  return ranked.filter(m=>m.breakdown.skill>0).slice(0,50);
 };
 
 export const findMatchingWorkers = async (requirements) => {

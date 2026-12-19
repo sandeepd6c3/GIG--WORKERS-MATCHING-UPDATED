@@ -19,7 +19,7 @@ const AdminCategories = () => {
     { header: 'ID', accessor: 'id', render: (row) => row.id || row._id },
     { header: 'Category Name', accessor: 'name' },
     { header: 'Slug', accessor: 'slug' },
-    { header: 'Workers Count', accessor: 'count', render: (row) => row.count || 24 }
+    { header: 'Workers Count', accessor: 'count', render: (row) => row.count || 0 }
   ];
 
   return (

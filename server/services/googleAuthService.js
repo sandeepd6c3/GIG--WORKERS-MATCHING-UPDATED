@@ -1,222 +1,33 @@
 import { OAuth2Client } from 'google-auth-library';
-import mongoose from 'mongoose';
 import User from '../models/User.js';
-import Worker from '../models/Worker.js';
 import ApiError from '../utils/ApiError.js';
-import generateToken from '../utils/generateToken.js';
-import { MOCK_USERS_STORE, MOCK_WORKERS_STORE } from './authService.js';
+import {createVerifiedUser} from './authService.js';
 
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '708167749653-tvo9mjk7ie1ak6uabqls3631h5gnvrrm.apps.googleusercontent.com';
-const oauth2Client = new OAuth2Client(GOOGLE_CLIENT_ID);
-
-/**
- * Cryptographically verifies Google ID Token using Google's public key infrastructure
- * @param {string} credential - Raw Google ID token (JWT)
- * @returns {Promise<Object>} Verified token payload
- */
-export const verifyGoogleCredential = async (credential) => {
-  if (!credential || typeof credential !== 'string') {
-    throw ApiError.badRequest('Google credential (ID token) is required');
-  }
-
-  // Support for isolated test harness tokens when NODE_ENV === 'test'
-  if (process.env.NODE_ENV === 'test' && credential.startsWith('test_google_token_')) {
-    const rawId = credential.replace('test_google_token_', '');
-    const email = rawId.includes('@') ? rawId : `${rawId}@test.com`;
-    return {
-      sub: `google_sub_${rawId.replace(/[^a-zA-Z0-9]/g, '_')}`,
-      email,
-      email_verified: true,
-      name: `Google ${rawId.split('@')[0]}`,
-      picture: `https://lh3.googleusercontent.com/test/${rawId.split('@')[0]}.jpg`,
-      aud: GOOGLE_CLIENT_ID,
-      iss: 'https://accounts.google.com'
-    };
-  }
-
+export async function verifyGoogleCredential(credential) {
+  if(typeof credential!=='string'||credential.length>10000) throw ApiError.badRequest('Invalid Google credential');
+  const clientId=process.env.GOOGLE_CLIENT_ID;
+  if(!clientId) throw new ApiError(503,'Google sign-in unavailable');
   try {
-    const ticket = await oauth2Client.verifyIdToken({
-      idToken: credential,
-      audience: GOOGLE_CLIENT_ID
-    });
-
-    const payload = ticket.getPayload();
-    if (!payload || !payload.sub || !payload.email) {
-      throw ApiError.badRequest('Invalid Google ID token claims: Missing sub or email');
-    }
-
+    const ticket=await new OAuth2Client(clientId).verifyIdToken({idToken:credential,audience:clientId});
+    const payload=ticket.getPayload();
+    if(!payload?.sub||!payload.email||payload.email_verified!==true) throw Error();
     return payload;
-  } catch (error) {
-    if (error.statusCode) throw error;
-    throw ApiError.badRequest(`Google ID token verification failed: ${error.message}`);
+  } catch {throw ApiError.unauthorized('Google identity verification failed');}
+}
+export async function authenticateWithGoogle({credential,role}) {
+  const p=await verifyGoogleCredential(credential);
+  const email=p.email.toLowerCase().trim();
+  const existing=await User.findOne({googleId:p.sub});
+  if(existing){
+    if(existing.isActive!==true||existing.role==='admin') throw ApiError.unauthorized('Authentication failed');
+    return {user:existing};
   }
-};
-
-/**
- * Authenticates an existing user or initiates signup for a new user with Google
- * @param {Object} params
- * @param {string} params.credential - Google ID token
- * @param {'customer'|'worker'} [params.role] - Selected role for new user onboarding
- * @returns {Promise<Object>} Auth result with JWT token and user info
- */
-export const authenticateWithGoogle = async ({ credential, role }) => {
-  const payload = await verifyGoogleCredential(credential);
-
-  const googleId = payload.sub;
-  const email = payload.email.toLowerCase().trim();
-  const emailVerified = payload.email_verified === true;
-  const name = payload.name?.trim() || email.split('@')[0];
-  const avatar = payload.picture || '';
-
-  const isDbConnected = mongoose.connection && mongoose.connection.readyState === 1;
-
-  // 1. Search for existing user by googleId or verified email
-  let existingUser = null;
-  if (isDbConnected) {
-    existingUser = await User.findOne({ googleId });
-    if (!existingUser) {
-      existingUser = await User.findOne({ email });
-    }
-  } else {
-    for (const u of MOCK_USERS_STORE.values()) {
-      if (u.googleId === googleId || u.email === email) {
-        existingUser = u;
-        break;
-      }
-    }
-  }
-
-  // 2. EXISTING USER FLOW
-  if (existingUser) {
-    if (existingUser.isActive === false) {
-      throw ApiError.unauthorized('Account is deactivated. Please contact support.');
-    }
-
-    // Safe Account Linking: Link googleId if not yet associated and Google email is verified
-    if (!existingUser.googleId) {
-      if (!emailVerified) {
-        throw ApiError.badRequest('Google email must be verified to link with an existing account.');
-      }
-      existingUser.googleId = googleId;
-      if (!existingUser.avatar && avatar) {
-        existingUser.avatar = avatar;
-      }
-
-      if (isDbConnected) {
-        await existingUser.save();
-      } else {
-        MOCK_USERS_STORE.set(existingUser.email, existingUser);
-      }
-    }
-
-    const token = generateToken(existingUser._id);
-    return {
-      success: true,
-      message: 'Logged in successfully with Google',
-      user: {
-        _id: existingUser._id,
-        name: existingUser.name,
-        email: existingUser.email,
-        phone: existingUser.phone || '',
-        role: existingUser.role,
-        avatar: existingUser.avatar || avatar,
-        isActive: existingUser.isActive
-      },
-      token
-    };
-  }
-
-  // 3. NEW GOOGLE USER FLOW: Role selection required
-  if (!role) {
-    return {
-      success: false,
-      requiresRoleSelection: true,
-      message: 'Account not found. Please choose whether you want to hire workers or offer services.',
-      googleProfile: {
-        name,
-        email,
-        picture: avatar
-      }
-    };
-  }
-
-  // Validate chosen role
-  const safeRole = role.toLowerCase().trim();
-  if (safeRole === 'admin') {
-    throw ApiError.badRequest('Admin registration is strictly forbidden. Public signup allows customer and worker only.');
-  }
-
-  if (!['customer', 'worker'].includes(safeRole)) {
-    throw ApiError.badRequest("Invalid role. Role must be 'customer' or 'worker'");
-  }
-
-  // Create new user
-  let newUser = null;
-  let workerProfile = null;
-
-  if (isDbConnected) {
-    newUser = await User.create({
-      name,
-      email,
-      googleId,
-      role: safeRole,
-      avatar,
-      isActive: true
-    });
-
-    if (safeRole === 'worker') {
-      try {
-        workerProfile = await Worker.create({
-          userId: newUser._id,
-          title: 'Gig Professional',
-          hourlyRate: 25,
-          isVerified: false
-        });
-      } catch (workerErr) {
-        await User.findByIdAndDelete(newUser._id);
-        throw ApiError.internal('Failed to initialize worker profile. User creation rolled back.');
-      }
-    }
-  } else {
-    // Fallback store
-    const userId = 'u_google_' + Date.now();
-    newUser = {
-      _id: userId,
-      name,
-      email,
-      googleId,
-      role: safeRole,
-      avatar,
-      isActive: true
-    };
-    MOCK_USERS_STORE.set(email, newUser);
-
-    if (safeRole === 'worker') {
-      workerProfile = {
-        _id: 'w_google_' + Date.now(),
-        userId,
-        title: 'Gig Professional',
-        hourlyRate: 25,
-        isVerified: false
-      };
-      MOCK_WORKERS_STORE.set(userId, workerProfile);
-    }
-  }
-
-  const token = generateToken(newUser._id);
-
-  return {
-    success: true,
-    message: 'Account created and authenticated successfully with Google',
-    user: {
-      _id: newUser._id,
-      name: newUser.name,
-      email: newUser.email,
-      role: newUser.role,
-      avatar: newUser.avatar,
-      isActive: newUser.isActive
-    },
-    token,
-    workerProfile: workerProfile || undefined
-  };
-};
+  // Do not merge an existing password/email account solely by matching its email.
+  if(await User.exists({email})) throw new ApiError(409,'An account already exists. Sign in using its original method; contact support to link Google.');
+  if(!role) return {requiresRoleSelection:true,googleProfile:{name:p.name||email.split('@')[0],email,picture:p.picture}};
+  if(!['customer','worker'].includes(role)) throw ApiError.badRequest('Invalid role');
+  // For new non-Gmail/non-Workspace accounts, Google may not control the underlying mailbox.
+  if(!email.endsWith('@gmail.com')&&!p.hd) throw ApiError.badRequest('Use email OTP for this email address');
+  const user=await createVerifiedUser({name:(p.name||email.split('@')[0]).slice(0,50),email,googleId:p.sub,emailVerifiedAt:new Date(),avatar:p.picture||'',role,isActive:true});
+  return {user,created:true};
+}

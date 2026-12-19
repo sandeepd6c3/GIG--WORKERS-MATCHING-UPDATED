@@ -44,19 +44,21 @@ const workerSchema = new mongoose.Schema(
     },
     location: {
       type: String,
-      default: 'Downtown'
+      default: ''
     },
     averageRating: {
       type: Number,
       default: 0
     },
+    reviewsCount: {type:Number,default:0},
+    verificationStatus: {type:String,enum:['not_submitted','pending','approved','rejected'],default:'not_submitted'},
     completedJobs: {
       type: Number,
       default: 0
     },
     experienceYears: {
       type: Number,
-      default: 1
+      default: 0
     },
     isVerified: {
       type: Boolean,

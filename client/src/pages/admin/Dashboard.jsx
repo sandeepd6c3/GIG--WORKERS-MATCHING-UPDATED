@@ -9,13 +9,15 @@ import { Users, Briefcase, Calendar, DollarSign } from 'lucide-react';
 import { formatCurrency } from '../../utils/helpers';
 
 const AdminDashboard = () => {
+  const [recentUsers,setRecentUsers]=useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     adminService.getDashboardStats()
-      .then(res => setStats(res))
+      .then(res => setStats(res)).catch(e=>alert(e.message))
       .finally(() => setLoading(false));
+    adminService.getUsers().then(users=>setRecentUsers(users.slice(0,5).map(u=>({...u,status:u.isActive?'Active':'Suspended',joinedDate:new Date(u.createdAt).toLocaleDateString()})))).catch(e=>alert(e.message));
   }, []);
 
   if (loading) return <Loader label="Loading administrative control center..." />;
@@ -44,12 +46,6 @@ const AdminDashboard = () => {
     { header: 'Joined Date', accessor: 'joinedDate' }
   ];
 
-  const recentUsers = [
-    { _id: 'u101', name: 'Alex Morgan', role: 'customer', status: 'Active', joinedDate: '2026-08-22' },
-    { _id: 'u102', name: 'Sarah Jenkins', role: 'worker', status: 'Verified', joinedDate: '2026-08-21' },
-    { _id: 'u103', name: 'David Rodriguez', role: 'worker', status: 'Verified', joinedDate: '2026-08-20' }
-  ];
-
   return (
     <div style={{ minHeight: 'calc(100vh - 70px)', background: 'var(--bg-page)' }}>
       <AdminNavbar />
@@ -59,10 +55,10 @@ const AdminDashboard = () => {
           <h1 style={{ fontSize: '1.9rem', marginBottom: '1.5rem', color: 'var(--text-main)' }}>Platform Overview & Analytics</h1>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1.25rem', marginBottom: '2.5rem' }}>
-            <StatCard title="Total Platform Users" value={stats?.totalUsers || 1420} icon={Users} change="+12% this month" />
-            <StatCard title="Active Gig Workers" value={stats?.totalWorkers || 380} icon={Briefcase} change="+8% this month" color="#3b82f6" />
-            <StatCard title="Completed Bookings" value={stats?.totalBookings || 2890} icon={Calendar} change="+18% this month" color="#8b5cf6" />
-            <StatCard title="Gross Platform Revenue" value={formatCurrency(stats?.revenue || 124500)} icon={DollarSign} change="+24% YoY" color="#f59e0b" />
+            <StatCard title="Total Platform Users" value={stats?.totalUsers ?? 0} icon={Users} />
+            <StatCard title="Active Gig Workers" value={stats?.totalWorkers ?? 0} icon={Briefcase} color="#3b82f6" />
+            <StatCard title="Total Bookings" value={stats?.totalBookings ?? 0} icon={Calendar} color="#8b5cf6" />
+            <StatCard title="Captured customer payments" value={formatCurrency(stats?.revenue ?? 0)} icon={DollarSign} color="#f59e0b" />
           </div>
 
           <div>

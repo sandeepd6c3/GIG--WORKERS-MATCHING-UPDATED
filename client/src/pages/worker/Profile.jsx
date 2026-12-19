@@ -6,11 +6,12 @@ import { Save, User, ShieldCheck, Briefcase } from 'lucide-react';
 const WorkerProfile = () => {
   const { user, setUser } = useAuth();
   const [formData, setFormData] = useState({
-    title: user?.title || 'Professional Gig Specialist',
+    title: user?.title || '',
+    categoryName:user?.categoryName||'', experienceYears:user?.experienceYears||0,
     hourlyRate: user?.hourlyRate || 45,
-    bio: user?.bio || 'Certified specialist with proven local service experience.',
+    bio: user?.bio || '',
     skills: Array.isArray(user?.skills) ? user.skills.join(', ') : (user?.skills || 'Repairs, Installation, Maintenance'),
-    location: user?.location || 'Downtown Sector'
+    location: user?.location || ''
   });
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState(null);
@@ -18,11 +19,12 @@ const WorkerProfile = () => {
   useEffect(() => {
     if (user) {
       setFormData({
-        title: user.title || 'Professional Gig Specialist',
+        title: user.title || '',
+        categoryName:user.categoryName||'', experienceYears:user.experienceYears||0,
         hourlyRate: user.hourlyRate || 45,
-        bio: user.bio || 'Certified specialist with proven local service experience.',
+        bio: user.bio || '',
         skills: Array.isArray(user.skills) ? user.skills.join(', ') : (user.skills || 'Repairs, Installation, Maintenance'),
-        location: user.location || 'Downtown Sector'
+        location: user.location || ''
       });
     }
   }, [user]);
@@ -35,15 +37,13 @@ const WorkerProfile = () => {
         : formData.skills;
       const updated = await api.put('/users/profile', {
         title: formData.title,
+        categoryName:formData.categoryName,experienceYears:Number(formData.experienceYears),
         hourlyRate: Number(formData.hourlyRate),
         bio: formData.bio,
         skills: skillsArray,
         location: formData.location
       });
-      if (updated.data) {
-        setUser(updated.data);
-        localStorage.setItem('gigmatch_user', JSON.stringify(updated.data));
-      }
+      if (updated?._id) setUser(updated);
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (err) {
@@ -196,6 +196,7 @@ const WorkerProfile = () => {
           />
         </div>
 
+        <div style={{display:'grid',gap:'0.75rem',marginBottom:'1rem'}}><label>Service category<input className="form-control" value={formData.categoryName} onChange={e=>setFormData({...formData,categoryName:e.target.value})}/></label><label>Years of experience<input type="number" min="0" max="60" className="form-control" value={formData.experienceYears} onChange={e=>setFormData({...formData,experienceYears:e.target.value})}/></label></div>
         <button type="button" onClick={handleSave} className="btn btn-primary btn-block" style={{ padding: '0.85rem' }}>
           <Save size={18} /> Save Worker Profile
         </button>
