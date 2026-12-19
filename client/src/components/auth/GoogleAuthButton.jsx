@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '708167749653-tvo9mjk7ie1ak6uabqls3631h5gnvrrm.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 
 const GoogleAuthButton = ({ onSuccess, onError, disabled, text = 'continue_with' }) => {
@@ -8,6 +8,7 @@ const GoogleAuthButton = ({ onSuccess, onError, disabled, text = 'continue_with'
   const [gisLoaded, setGisLoaded] = useState(false);
 
   useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return;
     let interval = null;
 
     const initGoogleIdentity = () => {
@@ -55,6 +56,7 @@ const GoogleAuthButton = ({ onSuccess, onError, disabled, text = 'continue_with'
 
   // Fallback trigger if official button rendering container is clicked
   const handleManualClick = () => {
+    if (!GOOGLE_CLIENT_ID) {onError?.(new Error('Google sign-in is not configured'));return;}
     if (window.google?.accounts?.id) {
       window.google.accounts.id.prompt();
     } else {

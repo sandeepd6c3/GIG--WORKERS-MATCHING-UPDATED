@@ -1,44 +1,45 @@
-import React from 'react';
+import React,{lazy,Suspense} from 'react';
+import Loader from '../components/common/Loader';
 import { Routes, Route } from 'react-router-dom';
 
 // Auth Pages
-import Login from '../pages/auth/Login';
-import Register from '../pages/auth/Register';
-import ForgotPassword from '../pages/auth/ForgotPassword';
+const Login = lazy(()=>import('../pages/auth/Login'));
+const Register = lazy(()=>import('../pages/auth/Register'));
+const ForgotPassword = lazy(()=>import('../pages/auth/ForgotPassword'));
 
 // Customer Pages
-import Home from '../pages/customer/Home';
-import Categories from '../pages/customer/Categories';
-import FindWorkers from '../pages/customer/FindWorkers';
-import WorkerProfile from '../pages/customer/WorkerProfile';
-import Booking from '../pages/customer/Booking';
-import MyBookings from '../pages/customer/MyBookings';
-import CustomerNotifications from '../pages/customer/Notifications';
-import CustomerProfile from '../pages/customer/Profile';
+const Home = lazy(()=>import('../pages/customer/Home'));
+const Categories = lazy(()=>import('../pages/customer/Categories'));
+const FindWorkers = lazy(()=>import('../pages/customer/FindWorkers'));
+const WorkerProfile = lazy(()=>import('../pages/customer/WorkerProfile'));
+const Booking = lazy(()=>import('../pages/customer/Booking'));
+const MyBookings = lazy(()=>import('../pages/customer/MyBookings'));
+const CustomerNotifications = lazy(()=>import('../pages/customer/Notifications'));
+const CustomerProfile = lazy(()=>import('../pages/customer/Profile'));
 
 // Worker Pages
-import WorkerDashboard from '../pages/worker/Dashboard';
-import WorkerPublicProfile from '../pages/worker/Profile';
-import WorkerBookings from '../pages/worker/Bookings';
-import WorkerEarnings from '../pages/worker/Earnings';
-import WorkerReviews from '../pages/worker/Reviews';
-import WorkerVerification from '../pages/worker/Verification';
-import WorkerNotifications from '../pages/worker/Notifications';
+const WorkerDashboard = lazy(()=>import('../pages/worker/Dashboard'));
+const WorkerPublicProfile = lazy(()=>import('../pages/worker/Profile'));
+const WorkerBookings = lazy(()=>import('../pages/worker/Bookings'));
+const WorkerEarnings = lazy(()=>import('../pages/worker/Earnings'));
+const WorkerReviews = lazy(()=>import('../pages/worker/Reviews'));
+const WorkerVerification = lazy(()=>import('../pages/worker/Verification'));
+const WorkerNotifications = lazy(()=>import('../pages/worker/Notifications'));
 
 // Admin Pages
-import AdminDashboard from '../pages/admin/Dashboard';
-import AdminUsers from '../pages/admin/Users';
-import AdminWorkers from '../pages/admin/Workers';
-import AdminBookings from '../pages/admin/Bookings';
-import AdminCategories from '../pages/admin/Categories';
-import AdminReviews from '../pages/admin/Reviews';
-import AdminPayments from '../pages/admin/Payments';
-import AdminAnalytics from '../pages/admin/Analytics';
-import AdminVerification from '../pages/admin/Verification';
-import AdminSettings from '../pages/admin/Settings';
+const AdminDashboard = lazy(()=>import('../pages/admin/Dashboard'));
+const AdminUsers = lazy(()=>import('../pages/admin/Users'));
+const AdminWorkers = lazy(()=>import('../pages/admin/Workers'));
+const AdminBookings = lazy(()=>import('../pages/admin/Bookings'));
+const AdminCategories = lazy(()=>import('../pages/admin/Categories'));
+const AdminReviews = lazy(()=>import('../pages/admin/Reviews'));
+const AdminPayments = lazy(()=>import('../pages/admin/Payments'));
+const AdminAnalytics = lazy(()=>import('../pages/admin/Analytics'));
+const AdminVerification = lazy(()=>import('../pages/admin/Verification'));
+const AdminSettings = lazy(()=>import('../pages/admin/Settings'));
 
 import ProtectedRoute from '../components/common/ProtectedRoute';
-import NotFound from '../pages/common/NotFound';
+const NotFound = lazy(()=>import('../pages/common/NotFound'));
 import useAuth from '../hooks/useAuth';
 
 const ProfileDispatcher = () => {
@@ -50,7 +51,7 @@ const ProfileDispatcher = () => {
 
 const AppRoutes = () => {
   return (
-    <Routes>
+    <Suspense fallback={<Loader label="Loading page..."/>}><Routes>
       {/* Public / Customer Routes */}
       <Route path="/" element={<Home />} />
       <Route path="/categories" element={<Categories />} />
@@ -89,7 +90,7 @@ const AppRoutes = () => {
 
       {/* 404 Catch-All Route */}
       <Route path="*" element={<NotFound />} />
-    </Routes>
+    </Routes></Suspense>
   );
 };
 

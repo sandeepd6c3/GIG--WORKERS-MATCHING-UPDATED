@@ -13,7 +13,7 @@ const WorkerProfile = () => {
 
   useEffect(() => {
     workerService.getWorkerById(id)
-      .then(res => setWorker(res))
+      .then(res => setWorker(res)).catch(err=>alert(err.message))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -58,7 +58,7 @@ const WorkerProfile = () => {
                   <MapPin size={16} color="var(--text-muted)" /> {worker.location}
                 </span>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', color: 'var(--accent-green)', fontWeight: 600 }}>
-                  <CheckCircle2 size={16} /> {worker.completedJobs || 120} Jobs Done
+                  <CheckCircle2 size={16} /> {worker.completedJobs || 0} Jobs Done
                 </span>
               </div>
             </div>

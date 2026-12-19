@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Sidebar from '../../components/admin/Sidebar';
 import AdminNavbar from '../../components/admin/AdminNavbar';
 import DataTable from '../../components/admin/DataTable';
+import api from '../../services/api';
 import adminService from '../../services/adminService';
 import Loader from '../../components/common/Loader';
 import { ShieldCheck, CheckCircle2, XCircle } from 'lucide-react';
@@ -25,15 +26,22 @@ const AdminVerification = () => {
       await adminService.updateVerificationStatus(id, status);
       setVerifications(prev => prev.filter(v => v._id !== id));
     } catch (err) {
-      console.error(err);
+      alert(err.message);
     }
   };
 
+  const downloadDocument=async(id,kind)=>{
+    try {
+      const blob=await api.get('/admin/verifications/'+id+'/documents/'+kind,{responseType:'blob'});
+      const url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url;a.download=kind+'-document';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(e){alert(e.message);}
+  };
   const columns = [
     { header: 'ID', accessor: '_id' },
     { header: 'Worker Name', accessor: 'workerName', render: (row) => row.workerName || row.name || 'Worker' },
     { header: 'Category', accessor: 'category' },
-    { header: 'Submitted Document', accessor: 'documentType', render: (row) => row.documentType || 'Trade License #492' },
+    { header: 'Submitted Document', accessor: 'documentType', render: (row) => <div>{['identity','certificate'].map(kind=><button key={kind} className="btn btn-outline btn-sm" onClick={()=>downloadDocument(row._id,kind)}>{kind}</button>)}</div> },
     { header: 'Actions', accessor: 'actions', render: (row) => (
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <button onClick={() => handleAction(row._id, 'approved')} className="btn btn-primary btn-sm">

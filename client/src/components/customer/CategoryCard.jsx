@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import * as Icons from 'lucide-react';
+import {Wrench,Zap,Sparkles,Hammer,BookOpen,Paintbrush,Truck,Scissors,Monitor} from 'lucide-react';
+const Icons={Wrench,Zap,Sparkles,Hammer,BookOpen,Paintbrush,Truck,Scissors,Monitor};
 
 const CategoryCard = ({ category }) => {
   // Dynamically render icon component if present
@@ -38,7 +39,7 @@ const CategoryCard = ({ category }) => {
       </p>
 
       <span style={{ marginTop: 'auto', fontSize: '0.825rem', fontWeight: 600, color: 'var(--accent-green)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-        {category.count || 50}+ Workers Available →
+        {category.count || 0} Workers →
       </span>
     </Link>
   );

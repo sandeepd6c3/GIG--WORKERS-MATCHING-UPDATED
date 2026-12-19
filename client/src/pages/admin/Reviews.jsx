@@ -1,34 +1,8 @@
-import React from 'react';
+import React,{useEffect,useState} from 'react';
 import Sidebar from '../../components/admin/Sidebar';
 import AdminNavbar from '../../components/admin/AdminNavbar';
 import DataTable from '../../components/admin/DataTable';
-
-const AdminReviews = () => {
-  const columns = [
-    { header: 'ID', accessor: '_id' },
-    { header: 'Customer', accessor: 'customer' },
-    { header: 'Worker', accessor: 'worker' },
-    { header: 'Rating', accessor: 'rating', render: (row) => `⭐ ${row.rating}` },
-    { header: 'Review Content', accessor: 'comment' }
-  ];
-
-  const reviews = [
-    { _id: 'r1', customer: 'Alex Morgan', worker: 'Sarah Jenkins', rating: 5, comment: 'Exceptional work installing smart switches!' },
-    { _id: 'r2', customer: 'Robert Chen', worker: 'David Rodriguez', rating: 4.8, comment: 'Fixed plumbing emergency quickly and cleanly.' }
-  ];
-
-  return (
-    <div style={{ minHeight: 'calc(100vh - 70px)', background: 'var(--bg-page)' }}>
-      <AdminNavbar />
-      <div style={{ display: 'flex' }}>
-        <Sidebar />
-        <main style={{ flex: 1, padding: '2rem' }}>
-          <h1 style={{ fontSize: '1.8rem', marginBottom: '1.5rem' }}>Platform Reviews Audit</h1>
-          <DataTable columns={columns} data={reviews} />
-        </main>
-      </div>
-    </div>
-  );
-};
-
-export default AdminReviews;
+import api from '../../services/api';
+export default function AdminReviews(){const [rows,setRows]=useState([]),[error,setError]=useState('');
+useEffect(()=>{api.get('/admin/reviews').then(setRows).catch(e=>setError(e.message));},[]);
+return <><AdminNavbar/><div style={{display:'flex'}}><Sidebar/><main className="section container"><h1>Reviews</h1>{error?<p role="alert">{error}</p>:<DataTable data={rows} columns={[{header:'Customer',accessor:'customerName'},{header:'Rating',accessor:'rating'},{header:'Review',accessor:'comment'}]} emptyMessage="No reviews"/>}</main></div></>}

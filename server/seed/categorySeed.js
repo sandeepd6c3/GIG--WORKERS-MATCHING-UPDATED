@@ -1,18 +1,13 @@
+import 'dotenv/config';
+import mongoose from 'mongoose';
 import connectDB from '../config/db.js';
 import Category from '../models/Category.js';
-
-const seedCategories = async () => {
-  await connectDB();
-  await Category.deleteMany();
-  const categories = [
-    { name: 'Home Plumbing & Repairs', slug: 'plumbing', icon: 'Wrench', count: 124 },
-    { name: 'Electrical & Wiring', slug: 'electrical', icon: 'Zap', count: 98 },
-    { name: 'House Cleaning & Deep Sanitize', slug: 'cleaning', icon: 'Sparkles', count: 210 },
-    { name: 'Carpentry & Furniture Assembly', slug: 'carpentry', icon: 'Hammer', count: 85 }
-  ];
-  await Category.insertMany(categories);
-  console.log('Categories Seeded Successfully');
-  process.exit();
-};
-
-seedCategories();
+const categories=[
+  {name:'Home Plumbing & Repairs',slug:'plumbing',icon:'Wrench'},
+  {name:'Electrical & Wiring',slug:'electrical',icon:'Zap'},
+  {name:'House Cleaning & Deep Sanitize',slug:'cleaning',icon:'Sparkles'},
+  {name:'Carpentry & Furniture Assembly',slug:'carpentry',icon:'Hammer'},
+  {name:'Appliance Repair',slug:'appliances',icon:'Wrench'},
+  {name:'Tutoring',slug:'tutoring',icon:'BookOpen'}
+];
+try{await connectDB();await Category.init();for(const record of categories)await Category.updateOne({slug:record.slug},{$setOnInsert:record},{upsert:true});console.log('Service categories initialized');}catch(e){console.error('Seed failed:',e.name);process.exitCode=1;}finally{await mongoose.disconnect();}

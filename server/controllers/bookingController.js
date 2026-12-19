@@ -1,151 +1,70 @@
 import mongoose from 'mongoose';
 import Booking from '../models/Booking.js';
+import BookingSlot from '../models/BookingSlot.js';
 import Worker from '../models/Worker.js';
+import User from '../models/User.js';
+import Notification from '../models/Notification.js';
+import ApiError from '../utils/ApiError.js';
+import {canTransition,priceFor} from '../utils/bookingRules.js';
 
-const VALID_STATUSES = ['pending', 'accepted', 'rejected', 'in_progress', 'completed', 'cancelled'];
-
-const VALID_TRANSITIONS = {
-  pending: ['accepted', 'rejected', 'cancelled'],
-  accepted: ['in_progress', 'cancelled'],
-  in_progress: ['completed', 'cancelled'],
-  completed: [],
-  rejected: [],
-  cancelled: []
-};
-
-export const createBooking = async (req, res) => {
-  try {
-    const { workerId, date, totalAmount, address } = req.body;
-
-    if (!workerId || !date || totalAmount === undefined || !address) {
-      return res.status(400).json({ message: 'workerId, date, totalAmount, and address are required' });
-    }
-
-    if (typeof totalAmount !== 'number' || totalAmount <= 0) {
-      return res.status(400).json({ message: 'totalAmount must be a positive number' });
-    }
-
-    if (isNaN(new Date(date).getTime())) {
-      return res.status(400).json({ message: 'Invalid date provided' });
-    }
-
-    let booking = null;
-    if (mongoose.connection && mongoose.connection.readyState === 1) {
-      booking = await Booking.create({
-        customerId: req.user._id,
-        customerName: req.user.name,
-        ...req.body
-      });
-    } else {
-      booking = {
-        _id: 'b_' + Date.now(),
-        customerId: req.user._id,
-        customerName: req.user.name,
-        ...req.body,
-        status: 'pending',
-        createdAt: new Date().toISOString()
-      };
-      if (!global.__MOCK_BOOKINGS) global.__MOCK_BOOKINGS = new Map();
-      global.__MOCK_BOOKINGS.set(booking._id.toString(), booking);
-    }
-
-    res.status(201).json(booking);
-  } catch (error) {
-    res.status(400).json({ message: error.message });
+export async function createBooking(req,res,next){try{
+  const {workerId,date,time,hours=2,address,notes=''}=req.body;
+  if(!mongoose.isValidObjectId(workerId)||typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||typeof time!=='string'||!/^([01]\d|2[0-3]):(00|30)$/.test(time)||typeof address!=='string'||address.trim().length<5||address.length>500||typeof notes!=='string'||notes.length>2000||!Number.isInteger(hours)||hours<1||hours>8)throw ApiError.badRequest('Invalid booking details');
+  const calendar=new Date(date+'T00:00:00Z');
+  if(!Number.isFinite(+calendar)||calendar.toISOString().slice(0,10)!==date)throw ApiError.badRequest('Invalid date');
+  const start=new Date(date+'T'+time+':00+05:30');
+  if(!Number.isFinite(+start)||start<=new Date())throw ApiError.badRequest('Choose a future local date and time');
+  const worker=await Worker.findOne({_id:workerId,isVerified:true,isAvailable:true});
+  if(!worker)throw ApiError.notFound('Available verified worker not found');
+  const provider=await User.findOne({_id:worker.userId,isActive:true,role:'worker'});
+  if(!provider||String(provider._id)===String(req.user._id))throw ApiError.badRequest('Worker not eligible');
+  const totalAmount=priceFor(hours,worker.hourlyRate);
+  const session=await mongoose.startSession();
+  let booking;
+  try{
+    await session.withTransaction(async()=>{
+      [booking]=await Booking.create([{customerId:req.user._id,customerName:req.user.name,workerId:worker._id,workerName:provider.name,workerAvatar:provider.avatar,category:worker.categoryName,date:new Date(date+'T00:00:00Z'),time,hours,address:address.trim(),notes,totalAmount}],{session});
+      await Notification.create([{userId:provider._id,title:'New booking request',message:'A customer requested your service.'}],{session});
+    });
+  }finally{await session.endSession();}
+  res.status(201).json(booking);
+}catch(e){next(e);}}
+export async function getMyBookings(req,res,next){try{
+  const query={customerId:req.user._id};
+  if(req.user.role==='worker'){
+    const worker=await Worker.findOne({userId:req.user._id});
+    if(!worker)throw ApiError.notFound('Worker profile missing');
+    delete query.customerId;query.workerId=worker._id;
   }
-};
-
-export const getMyBookings = async (req, res) => {
-  try {
-    let bookings = [];
-    if (mongoose.connection && mongoose.connection.readyState === 1) {
-      const workerProfile = await Worker.findOne({ userId: req.user._id }).maxTimeMS(2000);
-      const queryConditions = [{ customerId: req.user._id }];
-      
-      if (workerProfile) {
-        queryConditions.push({ workerId: workerProfile._id });
-      } else {
-        queryConditions.push({ workerId: req.user._id });
+  res.json(await Booking.find(query).populate('customerId','name avatar').populate('workerId','title categoryName').sort({createdAt:-1}).limit(100));
+}catch(e){next(e);}}
+export async function updateBookingStatus(req,res,next){try{
+  const {status}=req.body;
+  const initial=await Booking.findById(req.params.id);
+  if(!initial)throw ApiError.notFound('Booking not found');
+  const worker=await Worker.findById(initial.workerId);
+  const role=req.user.role;
+  const allowed=role==='admin'||role==='customer'&&String(initial.customerId)===String(req.user._id)||role==='worker'&&String(worker?.userId)===String(req.user._id);
+  if(!allowed)throw ApiError.forbidden('Access denied');
+  if(!canTransition(role,initial.status,status))throw ApiError.badRequest('Invalid booking status transition');
+  const session=await mongoose.startSession();let booking;
+  try{
+    await session.withTransaction(async()=>{
+      booking=await Booking.findOneAndUpdate({_id:initial._id,status:initial.status},{$set:{status}},{new:true,session});
+      if(!booking)throw new ApiError(409,'Booking status changed; reload and retry');
+      if(status==='accepted'){
+        if(!worker?.isAvailable||!worker?.isVerified)throw ApiError.badRequest('Worker not eligible to accept');
+        const date=initial.date.toISOString().slice(0,10);
+        const start=new Date(date+'T'+initial.time+':00+05:30');
+        if(!Number.isFinite(+start)||start<=new Date())throw ApiError.badRequest('Booking time has passed');
+        const slots=Array.from({length:initial.hours*2},(_,i)=>({workerId:initial.workerId,bookingId:initial._id,start:new Date(+start+i*1800000)}));
+        await BookingSlot.insertMany(slots,{session});
       }
-
-      bookings = await Booking.find({ $or: queryConditions })
-        .populate('customerId', 'name email phone avatar')
-        .populate('workerId')
-        .sort({ createdAt: -1 })
-        .maxTimeMS(2000);
-    }
-
-    res.json(bookings || []);
-  } catch (error) {
-    res.json([]);
-  }
-};
-
-export const updateBookingStatus = async (req, res) => {
-  try {
-    const { status } = req.body;
-
-    if (!status || !VALID_STATUSES.includes(status)) {
-      return res.status(400).json({
-        message: `Invalid status. Valid options are: ${VALID_STATUSES.join(', ')}`
-      });
-    }
-
-    if (!mongoose.connection || mongoose.connection.readyState !== 1) {
-      // In-memory fallback booking management for offline/mock test environments
-      if (!global.__MOCK_BOOKINGS) global.__MOCK_BOOKINGS = new Map();
-      let booking = global.__MOCK_BOOKINGS.get(req.params.id);
-      if (!booking) {
-        // If not in map, create standard mock record
-        booking = {
-          _id: req.params.id,
-          customerId: req.user._id,
-          workerId: 'mock-worker-1',
-          status: 'pending',
-          serviceType: 'Electrician',
-          amount: 50
-        };
-        global.__MOCK_BOOKINGS.set(req.params.id, booking);
-      }
-
-      const allowed = VALID_TRANSITIONS[booking.status] || [];
-      if (req.user.role !== 'admin' && !allowed.includes(status)) {
-        return res.status(400).json({
-          message: `Cannot transition booking status from '${booking.status}' to '${status}'`
-        });
-      }
-      booking.status = status;
-      return res.json(booking);
-    }
-
-    const booking = await Booking.findById(req.params.id);
-    if (!booking) {
-      return res.status(404).json({ message: 'Booking not found' });
-    }
-
-    // Check authorization: User must be customer, assigned worker, or admin
-    const worker = await Worker.findOne({ userId: req.user._id });
-    const isCustomer = booking.customerId?.toString() === req.user._id.toString();
-    const isWorker = worker && booking.workerId?.toString() === worker._id.toString();
-    const isAdmin = req.user.role === 'admin';
-
-    if (!isCustomer && !isWorker && !isAdmin) {
-      return res.status(403).json({ message: 'Unauthorized: You are not assigned to this booking' });
-    }
-
-    // Validate Status Transitions
-    const allowed = VALID_TRANSITIONS[booking.status] || [];
-    if (!isAdmin && !allowed.includes(status)) {
-      return res.status(400).json({
-        message: `Cannot transition booking status from '${booking.status}' to '${status}'`
-      });
-    }
-
-    booking.status = status;
-    await booking.save();
-
-    res.json(booking);
-  } catch (error) {
-    res.status(400).json({ message: error.message });
-  }
-};
+      if(status==='cancelled')await BookingSlot.deleteMany({bookingId:initial._id},{session});
+      if(status==='completed')await Worker.updateOne({_id:initial.workerId},{$inc:{completedJobs:1}},{session});
+      const target=role==='worker'?initial.customerId:worker?.userId;
+      if(target)await Notification.create([{userId:target,title:'Booking updated',message:'Your booking status is now '+status.replaceAll('_',' ')}],{session});
+    });
+  }finally{await session.endSession();}
+  res.json(booking);
+}catch(e){next(e);}}

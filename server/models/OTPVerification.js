@@ -19,6 +19,7 @@ const otpVerificationSchema = new mongoose.Schema(
       required: [true, 'Purpose is required'],
       enum: ['signup', 'login']
     },
+    challenge: { type: String, required: true },
     otpHash: {
       type: String,
       required: [true, 'OTP hash is required']
@@ -55,7 +56,7 @@ const otpVerificationSchema = new mongoose.Schema(
 );
 
 // Compound index for fast active OTP lookups
-otpVerificationSchema.index({ identifier: 1, purpose: 1, consumedAt: 1 });
+otpVerificationSchema.index({ identifier: 1, channel: 1, purpose: 1 }, {unique:true});
 
 const OTPVerification = mongoose.model('OTPVerification', otpVerificationSchema);
 

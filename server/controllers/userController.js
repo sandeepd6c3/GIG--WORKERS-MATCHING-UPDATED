@@ -1,33 +1,29 @@
-import mongoose from 'mongoose';
 import User from '../models/User.js';
-
-export const getProfile = async (req, res) => {
-  res.json(req.user);
-};
-
-export const updateProfile = async (req, res) => {
-  try {
-    const { name, phone, avatar } = req.body;
-    
-    if (req.body.password || req.body.role) {
-      // Role escalation prevention
-      delete req.body.password;
-      delete req.body.role;
+import Worker from '../models/Worker.js';
+import {safeUser} from '../services/sessionService.js';
+import ApiError from '../utils/ApiError.js';
+export const getProfile=(req,res)=>res.json(safeUser(req.user));
+export async function updateProfile(req,res,next){try{
+  const {name,avatar,address}=req.body, patch={};
+  if(name!==undefined){if(typeof name!=='string'||name.trim().length<2||name.trim().length>50)throw ApiError.badRequest('Invalid name');patch.name=name.trim();}
+  if(address!==undefined){if(typeof address!=='string'||address.length>500)throw ApiError.badRequest('Invalid address');patch.address=address.trim();}
+  if(avatar!==undefined){if(typeof avatar!=='string'||avatar.length>500||avatar&&!/^https:\/\//.test(avatar))throw ApiError.badRequest('Invalid avatar URL');patch.avatar=avatar;}
+  // Verified contact data can only change via a dedicated verification flow.
+  if(req.body.phone!==undefined&&req.body.phone!==(req.user.phone||''))throw ApiError.badRequest('Contact changes require verification and are not available yet');
+  const user=await User.findByIdAndUpdate(req.user._id,{$set:patch},{new:true,runValidators:true});
+  const result=safeUser(user);
+  if(user.role==='worker'){
+    const wp={};
+    for(const [field,max] of Object.entries({title:100,bio:2000,location:150,categoryName:100})){
+      if(req.body[field]!==undefined){if(typeof req.body[field]!=='string'||req.body[field].length>max)throw ApiError.badRequest('Invalid '+field);wp[field]=req.body[field].trim();}
     }
-
-    let user = req.user;
-    if (mongoose.connection && mongoose.connection.readyState === 1) {
-      user = await User.findByIdAndUpdate(
-        req.user._id,
-        { $set: { name, phone, avatar } },
-        { new: true, runValidators: true }
-      ).select('-password');
-    } else {
-      user = { ...req.user, name: name || req.user.name, phone: phone || req.user.phone, avatar: avatar || req.user.avatar };
-    }
-
-    res.json(user);
-  } catch (error) {
-    res.status(400).json({ message: error.message });
+    if(req.body.skills!==undefined){if(!Array.isArray(req.body.skills)||req.body.skills.length>20||req.body.skills.some(s=>typeof s!=='string'||s.length>80))throw ApiError.badRequest('Invalid skills');wp.skills=req.body.skills.map(s=>s.trim()).filter(Boolean);}
+    if(req.body.experienceYears!==undefined){if(!Number.isInteger(req.body.experienceYears)||req.body.experienceYears<0||req.body.experienceYears>60)throw ApiError.badRequest('Invalid experience');wp.experienceYears=req.body.experienceYears;}
+    if(req.body.hourlyRate!==undefined){if(!Number.isFinite(req.body.hourlyRate)||req.body.hourlyRate<=0||req.body.hourlyRate>100000)throw ApiError.badRequest('Invalid hourly rate');wp.hourlyRate=req.body.hourlyRate;}
+    const worker=await Worker.findOneAndUpdate({userId:user._id},{$set:wp},{new:true,runValidators:true}).lean();
+    if(!worker)throw ApiError.notFound('Worker profile missing');
+    for(const field of ['title','skills','bio','location','hourlyRate','isAvailable','isVerified','categoryName','experienceYears'])result[field]=worker[field];
+    result.workerId=worker._id;
   }
-};
+  res.json(result);
+}catch(e){next(e);}}

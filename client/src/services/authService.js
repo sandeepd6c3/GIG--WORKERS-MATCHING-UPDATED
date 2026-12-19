@@ -1,55 +1,17 @@
-import api from './api';
-
-export const authService = {
-  async sendOTP(data) {
-    return await api.post('/auth/otp/send', data);
-  },
-
-  async verifyOTP(data) {
-    const response = await api.post('/auth/otp/verify', data);
-    if (response.token) {
-      localStorage.setItem('token', response.token);
-    }
-    return response;
-  },
-
-  async googleAuth(data) {
-    const response = await api.post('/auth/google', data);
-    if (response.token) {
-      localStorage.setItem('token', response.token);
-    }
-    return response;
-  },
-
-  async login(credentials) {
-    const response = await api.post('/auth/login', credentials);
-    if (response.token) {
-      localStorage.setItem('token', response.token);
-    }
-    return response;
-  },
-
-  async register(userData) {
-    const response = await api.post('/auth/register', userData);
-    if (response.token) {
-      localStorage.setItem('token', response.token);
-    }
-    return response;
-  },
-
-  async getCurrentUser() {
-    try {
-      const response = await api.get('/auth/me');
-      return response;
-    } catch (err) {
-      return null;
-    }
-  },
-
-  logout() {
-    localStorage.removeItem('token');
-    localStorage.removeItem('gigmatch_user');
-  }
+import api,{setAccessToken,refreshAuth} from './api';
+const authenticate=async(path,body)=>{
+  const data=await api.post(path,body);
+  if(data.token)setAccessToken(data.token);
+  return data;
 };
-
+export const authService={
+  sendOTP:data=>api.post('/auth/otp/send',data),
+  verifyOTP:data=>authenticate('/auth/otp/verify',data),
+  googleAuth:data=>authenticate('/auth/google',data),
+  login:data=>authenticate('/auth/login',data),
+  register:data=>authenticate('/auth/register',data),
+  getCurrentUser:()=>api.get('/auth/me'),
+  restore:async()=>{await refreshAuth();return api.get('/auth/me');},
+  logout:async()=>{try{await api.post('/auth/logout');}finally{setAccessToken(null);}}
+};
 export default authService;

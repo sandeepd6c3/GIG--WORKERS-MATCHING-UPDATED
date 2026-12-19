@@ -11,16 +11,18 @@ const WorkerEarnings = () => {
 
   useEffect(() => {
     bookingService.getMyBookings()
-      .then(res => setBookings(res))
+      .then(res => setBookings(res)).catch(e=>alert(e.message))
       .finally(() => setLoading(false));
   }, []);
 
   const completed = bookings.filter(b => b.status === 'completed');
+  const paid=completed.filter(b=>b.paymentStatus==='completed');
+  const payouts=paid.map(b=>({id:b._id,amount:b.totalAmount,date:formatDate(b.date),method:'Online',status:'Customer paid'}));
   const pending = bookings.filter(b => b.status === 'in_progress' || b.status === 'accepted');
 
-  const totalEarnings = completed.reduce((sum, b) => sum + (b.totalAmount || 0), 0) || 1850;
-  const completedCount = completed.length || 42;
-  const pendingPayout = pending.reduce((sum, b) => sum + (b.totalAmount || 0), 0) || 320;
+  const totalEarnings = paid.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
+  const completedCount = completed.length;
+  const pendingPayout = pending.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
 
   if (loading) return <Loader label="Calculating worker earnings..." />;
 
@@ -29,10 +31,10 @@ const WorkerEarnings = () => {
       <h1 style={{ fontSize: '2rem', marginBottom: '0.4rem', color: 'var(--text-main)' }}>Earnings & Payouts</h1>
       <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}>Detailed summary of total platform earnings and payout history</p>
 
-      <EarningsCard totalEarnings={1850} completedJobs={42} pendingPayout={320} />
+      <EarningsCard totalEarnings={totalEarnings} completedJobs={completedCount} pendingPayout={pendingPayout} />
 
       <div className="card-white">
-        <h3 style={{ fontSize: '1.25rem', marginBottom: '1.25rem', color: 'var(--text-main)' }}>Payout History</h3>
+        <h3 style={{ fontSize: '1.25rem', marginBottom: '1.25rem', color: 'var(--text-main)' }}>Customer Payment History (not bank payouts)</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {payouts.map((p) => (
             <div key={p.id} style={{

@@ -32,6 +32,7 @@ const userSchema = new mongoose.Schema(
       enum: ['customer', 'worker', 'admin'],
       default: 'customer',
     },
+    address: {type:String,maxlength:500,default:""},
     avatar: {
       type: String,
       default: '',
@@ -40,11 +41,13 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    emailVerifiedAt: Date,
+    phoneVerifiedAt: Date,
     googleId: {
       type: String,
       unique: true,
       sparse: true,
-      index: true,
+
     }
   },
   {
@@ -52,13 +55,13 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-userSchema.pre('save', async function (next) {
+userSchema.pre('save', async function () {
   if (!this.password || !this.isModified('password')) {
-    return next();
+    return;
   }
-  const salt = await bcrypt.genSalt(10);
+  if (Buffer.byteLength(this.password, 'utf8') > 72) throw new Error('Password too long');
+  const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 userSchema.methods.matchPassword = async function (enteredPassword) {

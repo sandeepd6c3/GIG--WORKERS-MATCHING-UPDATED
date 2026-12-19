@@ -1,24 +1,14 @@
-import dotenv from 'dotenv';
-dotenv.config();
-
-// Enforce JWT_SECRET configuration at startup
-if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  console.error('FATAL ERROR: JWT_SECRET is not configured or is shorter than 32 characters. Server shutdown for security.'.red.bold);
-  process.exit(1);
-}
-
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
-import { createServer } from 'http';
-import { Server } from 'socket.io';
-import connectDB from './config/db.js';
+import {createServer} from 'node:http';
+import {pathToFileURL,fileURLToPath} from 'node:url';
+import path from 'node:path';
+import fs from 'node:fs';
 import mongoose from 'mongoose';
-import colors from 'colors';
-
-// Import Routes
+import connectDB from './config/db.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import workerRoutes from './routes/workerRoutes.js';
@@ -29,80 +19,60 @@ import notificationRoutes from './routes/notificationRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import matchingRoutes from './routes/matchingRoutes.js';
-import { apiLimiter } from './middleware/rateLimiter.js';
-import { errorMiddleware } from './middleware/errorMiddleware.js';
+import {apiLimiter} from './middleware/rateLimiter.js';
+import {errorMiddleware} from './middleware/errorMiddleware.js';
 
-// Connect Database
-connectDB();
-
-const app = express();
-const httpServer = createServer(app);
-
-const io = new Server(httpServer, {
-  cors: {
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
-    credentials: true,
-  },
-});
-
-app.use(helmet());
-app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
-  credentials: true
-}));
-
-if (process.env.NODE_ENV === 'development') {
-  app.use(morgan('dev'));
+export function createApp(){
+  const app=express();
+  const origin=process.env.CLIENT_URL||'http://localhost:5173';
+  app.disable('x-powered-by');
+  if(process.env.TRUST_PROXY_HOPS) app.set('trust proxy',Number(process.env.TRUST_PROXY_HOPS));
+  app.use(helmet({crossOriginOpenerPolicy:{policy:'same-origin-allow-popups'},contentSecurityPolicy:{directives:{
+    scriptSrc:["'self'","https://accounts.google.com","https://checkout.razorpay.com"],
+    frameSrc:["'self'","https://accounts.google.com","https://*.razorpay.com"],
+    connectSrc:["'self'","https://accounts.google.com","https://*.razorpay.com"],
+    imgSrc:["'self'","data:","https:"],styleSrc:["'self'","'unsafe-inline'","https://accounts.google.com","https://fonts.googleapis.com"],fontSrc:["'self'","https://fonts.gstatic.com","data:"]
+  }}}));
+  app.use(cors({origin,credentials:true}));
+  app.use(express.json({limit:'256kb',verify:(req,res,buffer)=>{
+    if(req.originalUrl.split('?')[0]==='/api/v1/payments/webhook')req.rawBody=Buffer.from(buffer);
+  }}));
+  app.use(cookieParser());
+  app.get('/api/v1/health',(req,res)=>{
+    const connected=mongoose.connection.readyState===1;
+    res.status(connected?200:503).json({status:connected?'success':'unavailable',database:{connected}});
+  });
+  app.use('/api',(req,res,next)=>{
+    if(mongoose.connection.readyState!==1) return res.status(503).json({message:'Database temporarily unavailable'});
+    next();
+  });
+  app.use('/api',apiLimiter);
+  // State-changing auth endpoints accept same-site browser requests only; CLI has no Origin.
+  app.use('/api/v1/auth',(req,res,next)=>{
+    if(req.method!=='GET' && req.headers.origin && req.headers.origin!==origin) return res.status(403).json({message:'Origin not allowed'});
+    next();
+  },authRoutes);
+  const routes={users:userRoutes,workers:workerRoutes,categories:categoryRoutes,bookings:bookingRoutes,reviews:reviewRoutes,notifications:notificationRoutes,payments:paymentRoutes,admin:adminRoutes,matching:matchingRoutes};
+  for(const [name,router] of Object.entries(routes))app.use('/api/v1/'+name,router);
+  app.use('/api',(req,res)=>res.status(404).json({message:'Endpoint not found'}));
+  const staticDir=fileURLToPath(new URL('./public/',import.meta.url));
+  if(fs.existsSync(path.join(staticDir,'index.html'))){
+    app.use(express.static(staticDir));
+    app.get('/{*splat}',(req,res)=>res.sendFile(path.join(staticDir,'index.html')));
+  }
+  app.use((req,res)=>res.status(404).json({message:'Endpoint not found'}));
+  app.use(errorMiddleware);
+  return app;
 }
-
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-app.use(cookieParser());
-app.use('/api', apiLimiter);
-
-// Health Check
-app.get('/api/v1/health', (req, res) => {
-  const readyState = mongoose.connection.readyState;
-  const states = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
-  res.status(200).json({
-    status: 'success',
-    message: 'GigMatch API Server is healthy and running',
-    database: {
-      status: states[readyState] || 'unknown',
-      connected: readyState === 1,
-      host: mongoose.connection.host || null,
-      name: mongoose.connection.name || null
-    }
-  });
-});
-
-// API Routes
-app.use('/api/v1/auth', authRoutes);
-app.use('/api/v1/users', userRoutes);
-app.use('/api/v1/workers', workerRoutes);
-app.use('/api/v1/categories', categoryRoutes);
-app.use('/api/v1/bookings', bookingRoutes);
-app.use('/api/v1/reviews', reviewRoutes);
-app.use('/api/v1/notifications', notificationRoutes);
-app.use('/api/v1/payments', paymentRoutes);
-app.use('/api/v1/admin', adminRoutes);
-app.use('/api/v1/matching', matchingRoutes);
-
-// Error Middleware
-app.use(errorMiddleware);
-
-// Socket.io
-io.on('connection', (socket) => {
-  console.log(`Socket Connected: ${socket.id}`.cyan);
-  socket.on('disconnect', () => {
-    console.log(`Socket Disconnected: ${socket.id}`.cyan);
-  });
-});
-
-const PORT = process.env.PORT || 5000;
-
-httpServer.listen(PORT, () => {
-  console.log(`GigMatch Backend running on port ${PORT}`.yellow.bold);
-});
-
-export { io };
+async function start(){
+  if(!process.env.JWT_SECRET||process.env.JWT_SECRET.length<32) throw Error('JWT_SECRET must be a strong random secret');
+  if(process.env.NODE_ENV==='production' && !process.env.CLIENT_URL?.startsWith('https://'))throw Error('HTTPS CLIENT_URL required in production');
+  await connectDB();
+  // Ensure unique/TTL indexes exist before accepting traffic, including sessions and OTP.
+  await Promise.all(Object.values(mongoose.models).map(model=>model.init()));
+  const server=createServer(createApp());
+  server.listen(process.env.PORT||5000,()=>console.log('GigMatch API listening'));
+  const close=()=>server.close(async()=>{await mongoose.disconnect();process.exit(0);});
+  process.once('SIGTERM',close);process.once('SIGINT',close);
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) start().catch(e=>{console.error('Startup failed:',e.name);process.exit(1);});

@@ -1,4 +1,4 @@
-export const TEST_SMS_INBOX = new Map();
+
 
 /**
  * Production-grade SMS delivery service for OTPs.
@@ -8,12 +8,6 @@ export const TEST_SMS_INBOX = new Map();
 export const sendOTPSMS = async ({ phone, otp, purpose = 'authentication' }) => {
   const provider = (process.env.SMS_PROVIDER || '').toLowerCase();
 
-  // 1. Test verification mode when running automated tests
-  if (process.env.NODE_ENV === 'test' || provider === 'test') {
-    TEST_SMS_INBOX.set(phone, { otp, phone });
-    return { success: true, provider: 'test-transport' };
-  }
-
   // 2. MSG91 (India-compatible OTP API)
   if (provider === 'msg91' || process.env.MSG91_AUTH_KEY) {
     const authKey = process.env.MSG91_AUTH_KEY;
@@ -22,7 +16,7 @@ export const sendOTPSMS = async ({ phone, otp, purpose = 'authentication' }) => 
     }
 
     const templateId = process.env.MSG91_TEMPLATE_ID;
-    const senderId = process.env.SMS_SENDER_ID || 'GIGMCH';
+    if (!templateId) throw new Error('SMS template is not configured');
 
     // MSG91 OTP API
     const url = new URL('https://control.msg91.com/api/v5/otp');
@@ -33,15 +27,14 @@ export const sendOTPSMS = async ({ phone, otp, purpose = 'authentication' }) => 
 
     const res = await fetch(url.toString(), {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: {
         'Content-Type': 'application/json'
       }
     });
 
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`MSG91 SMS delivery failed: ${res.status} ${errText}`);
-    }
+    const result = await res.json();
+    if (!res.ok || result.type !== 'success') throw new Error('SMS delivery failed');
 
     return { success: true, provider: 'msg91' };
   }
@@ -67,6 +60,7 @@ export const sendOTPSMS = async ({ phone, otp, purpose = 'authentication' }) => 
 
     const res = await fetch(twilioUrl, {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: {
         'Authorization': 'Basic ' + Buffer.from(`${sid}:${token}`).toString('base64'),
         'Content-Type': 'application/x-www-form-urlencoded'

@@ -1,14 +1,15 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import api from '../services/api';
+import {AuthContext} from './AuthContext';
 
 export const NotificationContext = createContext();
 
 export const NotificationProvider = ({ children }) => {
+  const {user}=useContext(AuthContext);
   const [notifications, setNotifications] = useState([]);
 
   const fetchNotifications = async () => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
+    if (!user) return;
     try {
       const response = await api.get('/notifications');
       const list = Array.isArray(response) ? response : response.data || [];
@@ -19,13 +20,17 @@ export const NotificationProvider = ({ children }) => {
   };
 
   useEffect(() => {
+    setNotifications([]);
+    if(!user) return;
     fetchNotifications();
-  }, []);
+    const timer=setInterval(fetchNotifications,30000);
+    return()=>clearInterval(timer);
+  }, [user?._id]);
 
   const markAllAsRead = async () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     try {
       await api.patch('/notifications/read-all');
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     } catch (err) {
       // Silently handle
     }

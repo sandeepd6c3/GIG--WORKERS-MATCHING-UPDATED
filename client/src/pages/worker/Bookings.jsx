@@ -9,13 +9,12 @@ const WorkerBookings = () => {
 
   useEffect(() => {
     bookingService.getMyBookings()
-      .then(res => setBookings(res))
+      .then(res => setBookings(res)).catch(e=>alert(e.message))
       .finally(() => setLoading(false));
   }, []);
 
   const handleStatusUpdate = async (id, status) => {
-    await bookingService.updateBookingStatus(id, status);
-    setBookings(prev => prev.map(b => b._id === id ? { ...b, status } : b));
+    try {const updated=await bookingService.updateBookingStatus(id,status);setBookings(prev=>prev.map(b=>b._id===id?updated:b));}catch(e){alert(e.message);}
   };
 
   if (loading) return <Loader label="Loading bookings..." />;

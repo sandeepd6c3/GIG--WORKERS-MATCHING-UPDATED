@@ -36,7 +36,7 @@ const FindWorkers = () => {
             return {
               ...m.worker,
               matchScore: m.matchScore,
-              scoreBreakdown: m.scoreBreakdown,
+              scoreBreakdown: m.breakdown,
               name: m.worker.userId?.name || m.worker.title || 'Verified Specialist',
               category: m.worker.categoryName || m.worker.category || 'Service'
             };

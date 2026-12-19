@@ -23,7 +23,7 @@ const Booking = () => {
 
   useEffect(() => {
     workerService.getWorkerById(workerId)
-      .then(res => setWorker(res))
+      .then(res => setWorker(res)).catch(err=>alert(err.message))
       .finally(() => setLoading(false));
   }, [workerId]);
 
@@ -39,7 +39,7 @@ const Booking = () => {
       });
       setSubmitted(true);
     } catch (err) {
-      console.error(err);
+      alert(err.message || "Booking failed");
     }
   };
 
@@ -101,7 +101,7 @@ const Booking = () => {
             <div>
               <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-main)' }}>Start Time</label>
               <input
-                type="time"
+                type="time" step="1800"
                 required
                 className="form-control"
                 value={formData.time}

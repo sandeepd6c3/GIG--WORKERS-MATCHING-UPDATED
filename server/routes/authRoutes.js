@@ -1,5 +1,5 @@
 import express from 'express';
-import { register, login, getMe } from '../controllers/authController.js';
+import { register, login, getMe, refresh, logout } from '../controllers/authController.js';
 import { handleSendOTP, handleVerifyOTP } from '../controllers/otpController.js';
 import { handleGoogleAuth } from '../controllers/googleAuthController.js';
 import { protect } from '../middleware/authMiddleware.js';
@@ -21,5 +21,7 @@ router.post('/otp/verify', otpVerifyLimiter, validate(verifyOTPRules), handleVer
 router.post('/register', authLimiter, validate(registerRules), register);
 router.post('/login', authLimiter, validate(loginRules), login);
 router.get('/me', protect, getMe);
+router.post('/refresh', refresh);
+router.post('/logout', logout);
 
 export default router;

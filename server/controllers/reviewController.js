@@ -1,73 +1,21 @@
 import mongoose from 'mongoose';
 import Review from '../models/Review.js';
 import Worker from '../models/Worker.js';
-
-export const createReview = async (req, res) => {
-  try {
-    const { workerId, rating, comment, bookingId } = req.body;
-
-    if (!workerId || rating === undefined) {
-      return res.status(400).json({ message: 'workerId and rating are required' });
-    }
-
-    const numRating = Number(rating);
-    if (isNaN(numRating) || numRating < 1 || numRating > 5) {
-      return res.status(400).json({ message: 'Rating must be a number between 1 and 5' });
-    }
-
-    let review = null;
-    if (mongoose.connection && mongoose.connection.readyState === 1) {
-      // Check for duplicate review on same booking if bookingId is provided
-      if (bookingId) {
-        const existing = await Review.findOne({ bookingId, customerId: req.user._id });
-        if (existing) {
-          return res.status(409).json({ message: 'You have already reviewed this booking' });
-        }
-      }
-
-      review = await Review.create({
-        customerId: req.user._id,
-        customerName: req.user.name,
-        workerId,
-        rating: numRating,
-        comment,
-        bookingId
-      });
-
-      // Recalculate Worker Average Rating
-      const workerReviews = await Review.find({ workerId });
-      if (workerReviews.length > 0) {
-        const avg = workerReviews.reduce((sum, r) => sum + r.rating, 0) / workerReviews.length;
-        await Worker.findByIdAndUpdate(workerId, {
-          averageRating: Math.round(avg * 10) / 10
-        });
-      }
-    } else {
-      review = {
-        _id: 'rev_' + Date.now(),
-        customerId: req.user._id,
-        customerName: req.user.name,
-        workerId,
-        rating: numRating,
-        comment,
-        createdAt: new Date().toISOString()
-      };
-    }
-
-    res.status(201).json(review);
-  } catch (error) {
-    res.status(400).json({ message: error.message });
-  }
-};
-
-export const getWorkerReviews = async (req, res) => {
-  try {
-    let reviews = [];
-    if (mongoose.connection && mongoose.connection.readyState === 1) {
-      reviews = await Review.find({ workerId: req.params.workerId }).sort({ createdAt: -1 }).maxTimeMS(2000);
-    }
-    res.json(reviews || []);
-  } catch (error) {
-    res.json([]);
-  }
-};
+import Booking from '../models/Booking.js';
+import ApiError from '../utils/ApiError.js';
+export async function createReview(req,res,next){try{
+  const {bookingId,workerId,rating,comment=''}=req.body;
+  if(!mongoose.isValidObjectId(bookingId)||!mongoose.isValidObjectId(workerId)||!Number.isInteger(rating)||rating<1||rating>5||typeof comment!=='string'||comment.length>2000)throw ApiError.badRequest('Invalid review');
+  const booking=await Booking.findOne({_id:bookingId,workerId,customerId:req.user._id,status:'completed'});
+  if(!booking)throw ApiError.forbidden('Only the customer of a completed booking can review');
+  const session=await mongoose.startSession();let review;
+  try{
+    await session.withTransaction(async()=>{
+      [review]=await Review.create([{bookingId,workerId,rating,comment:comment.trim(),customerId:req.user._id,customerName:req.user.name}],{session});
+      const [stats]=await Review.aggregate([{$match:{workerId:booking.workerId}},{$group:{_id:null,rating:{$avg:'$rating'},count:{$sum:1}}}]).session(session);
+      await Worker.updateOne({_id:workerId},{$set:{averageRating:stats.rating,reviewsCount:stats.count}},{session});
+    });
+  }finally{await session.endSession();}
+  res.status(201).json(review);
+}catch(e){next(e);}}
+export async function getWorkerReviews(req,res,next){try{res.json(await Review.find({workerId:req.params.workerId}).select('customerName rating comment createdAt').sort({createdAt:-1}).limit(100));}catch(e){next(e);}}
