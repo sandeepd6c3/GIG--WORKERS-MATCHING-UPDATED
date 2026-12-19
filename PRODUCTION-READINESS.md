@@ -39,3 +39,8 @@ Use an HTTPS reverse proxy and set CLIENT_URL to the actual HTTPS origin, NODE_E
 - MongoDB-backed integration test: attempted, 0 passed / 1 failed at local mongod process startup (environment permission restriction, exit code 100); no database-backed workflow was verified. Run in CI or set MONGO_TEST_URI to a dedicated test replica set with permissions to create/drop an isolated random test database. Do not point it at the production deployment.
 - Live OTP delivery, Google sign-in, provider payments, browser E2E and production deployment: not verified.
 - The existing frontend design was preserved. No actual external provider credentials or live customer data were used in this checkpoint.
+
+## GitHub CI checkpoint
+The initial production-hardening checkpoint (commit 991af37) passed GitHub Actions on Node 22, including the isolated MongoDB replica-set integration test and React build. See Pull Request #1 and its checks for the latest result; do not infer that live provider or Atlas testing has passed.
+
+The expanded integration suite exercises actual database-backed OTP signup/login, single-use consumption, resend cooldown, incorrect-attempt exhaustion, expiry, delivery failure, worker eligibility, cross-account authorization and concurrent-slot conflict, plus payment ownership, order idempotency, signature verification and captured-status enforcement. The email, SMS and payment provider responses are explicitly stubbed in the test process; they are not demonstrations of actual provider delivery or actual charges.
