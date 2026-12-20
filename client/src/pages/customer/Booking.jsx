@@ -13,6 +13,7 @@ const Booking = () => {
   const [worker, setWorker] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitted, setSubmitted] = useState(false);
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const [formData, setFormData] = useState({
     date: '',
     time: '10:00',
@@ -23,12 +24,13 @@ const Booking = () => {
 
   useEffect(() => {
     workerService.getWorkerById(workerId)
-      .then(res => setWorker(res)).catch(err=>alert(err.message))
+      .then(res => setWorker(res)).catch(err=>setError(err.message))
       .finally(() => setLoading(false));
   }, [workerId]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if(busy)return;setBusy(true);setError('');
     try {
       await bookingService.createBooking({
         workerId: worker._id,
@@ -39,12 +41,12 @@ const Booking = () => {
       });
       setSubmitted(true);
     } catch (err) {
-      alert(err.message || "Booking failed");
-    }
+      setError(err.message || "Booking failed");
+    } finally {setBusy(false);}
   };
 
   if (loading) return <Loader label="Preparing booking details..." />;
-  if (!worker) return <div className="container section">Worker not found</div>;
+  if (!worker) return <div className="container section">{error||"Worker not found"}</div>;
 
   const total = worker.hourlyRate * formData.hours;
 
@@ -89,7 +91,7 @@ const Booking = () => {
           <div>
             <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-main)' }}>Scheduled Date</label>
             <input
-              type="date"
+              type="date" min={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}
               required
               className="form-control"
               value={formData.date}
@@ -99,7 +101,7 @@ const Booking = () => {
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-main)' }}>Start Time</label>
+              <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-main)' }}>Start Time (IST)</label>
               <input
                 type="time" step="1800"
                 required
@@ -139,7 +141,7 @@ const Booking = () => {
             <textarea
               className="form-control"
               rows="3"
-              placeholder="Describe the job requirements, tools needed, or access codes..."
+              placeholder="Describe the job requirements, tools needed, or other details..."
               value={formData.notes}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
             />
@@ -169,12 +171,13 @@ const Booking = () => {
               borderRadius: '6px',
               fontWeight: 600
             }}>
-              Pay After Job Completion
+              Estimated service cost
             </span>
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block" style={{ padding: '0.85rem' }}>
-            Confirm & Send Booking Request
+          {error&&<p className="error-state" role="alert">{error}</p>}
+          <button type="submit" disabled={busy||!worker.isAvailable} className="btn btn-primary btn-block" style={{ padding: '0.85rem' }}>
+            {busy?"Sending request…":"Send booking request"}
           </button>
         </form>
       </div>

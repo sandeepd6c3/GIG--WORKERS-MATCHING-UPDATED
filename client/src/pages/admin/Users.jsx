@@ -8,11 +8,12 @@ import Loader from '../../components/common/Loader';
 const AdminUsers = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState('');
 
   useEffect(() => {
     adminService.getUsers()
       .then(res => setUsers(res))
-      .finally(() => setLoading(false));
+      .catch(e=>setError(e.message)).finally(() => setLoading(false));
   }, []);
 
   const columns = [
@@ -33,7 +34,7 @@ const AdminUsers = () => {
           fontSize: '0.75rem',
           fontWeight: 700
         }}>
-          {row.status || 'Active'}
+          {row.isActive ? 'Active' : 'Suspended'}
         </span>
       )
     }
@@ -46,7 +47,7 @@ const AdminUsers = () => {
         <Sidebar />
         <main style={{ flex: 1, padding: '2.5rem' }}>
           <h1 style={{ fontSize: '1.9rem', marginBottom: '1.5rem', color: 'var(--text-main)' }}>User Management</h1>
-          {loading ? (
+          {error ? <p role="alert" className="error-state">{error}</p> : loading ? (
             <Loader label="Fetching platform users..." />
           ) : (
             <DataTable columns={columns} data={users} emptyMessage="No platform users found." />

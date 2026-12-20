@@ -1,120 +1,15 @@
-import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import React,{useState,useEffect} from 'react';
+import {useSearchParams,Link} from 'react-router-dom';
 import SearchBar from '../../components/customer/SearchBar';
 import WorkerCard from '../../components/customer/WorkerCard';
 import workerService from '../../services/workerService';
 import Loader from '../../components/common/Loader';
-
-const FindWorkers = () => {
-  const [searchParams] = useSearchParams();
-  const [workers, setWorkers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [isAiMatching, setIsAiMatching] = useState(false);
-
-  const categoryParam = searchParams.get('category') || '';
-  const searchParam = searchParams.get('search') || '';
-  const locationParam = searchParams.get('location') || '';
-
-  const fetchWorkers = async (params = {}) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const searchTerm = params.search || searchParam;
-      const loc = params.location || locationParam;
-      const cat = params.category || categoryParam;
-
-      if (searchTerm || loc) {
-        setIsAiMatching(true);
-        const matchRes = await workerService.matchWorkers({
-          service: searchTerm || cat || 'General Service',
-          location: loc || undefined
-        });
-        let rawMatches = matchRes.matches || matchRes.data || matchRes.workers || [];
-        const matchedList = rawMatches.map(m => {
-          if (m.worker) {
-            return {
-              ...m.worker,
-              matchScore: m.matchScore,
-              scoreBreakdown: m.breakdown,
-              name: m.worker.userId?.name || m.worker.title || 'Verified Specialist',
-              category: m.worker.categoryName || m.worker.category || 'Service'
-            };
-          }
-          return m;
-        });
-        setWorkers(matchedList);
-      } else {
-        setIsAiMatching(false);
-        const res = await workerService.getWorkers({ category: cat, search: searchTerm });
-        setWorkers(res.data || []);
-      }
-    } catch (err) {
-      console.error('Error fetching workers:', err);
-      setError(err.message || 'Failed to match workers. Please try again.');
-      setWorkers([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchWorkers({ category: categoryParam, search: searchParam, location: locationParam });
-  }, [categoryParam, searchParam, locationParam]);
-
-  const handleSearch = ({ search, location }) => {
-    fetchWorkers({ category: categoryParam, search, location });
-  };
-
-  return (
-    <div className="section container">
-      <div style={{ marginBottom: '2.5rem' }}>
-        <h1 style={{ fontSize: '2.2rem', marginBottom: '0.5rem' }}>Find Gig Workers</h1>
-        <p style={{ color: 'var(--text-muted)' }}>
-          {isAiMatching
-            ? '🤖 AI Matching Engine active — workers dynamically ranked by skills, location, ratings & availability'
-            : categoryParam
-              ? `Showing top available workers for "${categoryParam}"`
-              : 'Browse available local professionals matched to your needs'}
-        </p>
-      </div>
-
-      <div style={{ marginBottom: '2.5rem' }}>
-        <SearchBar onSearch={handleSearch} initialQuery={searchParam} initialLocation={locationParam} />
-      </div>
-
-      {error && (
-        <div style={{
-          background: 'rgba(239, 68, 68, 0.12)',
-          border: '1px solid rgba(239, 68, 68, 0.3)',
-          color: '#f87171',
-          padding: '0.85rem 1.25rem',
-          borderRadius: 'var(--radius)',
-          marginBottom: '1.5rem',
-          fontSize: '0.9rem'
-        }}>
-          ⚠️ {error}
-        </div>
-      )}
-
-      {loading ? (
-        <Loader label={isAiMatching ? "AI Matching Engine calculating best local talent..." : "Loading top gig workers..."} />
-      ) : (
-        <div className="results-grid">
-          {workers.length > 0 ? (
-            workers.map(worker => (
-              <WorkerCard key={worker._id} worker={worker} />
-            ))
-          ) : (
-            <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '3rem 1rem' }}>
-              <h3>No matching workers found</h3>
-              <p style={{ color: 'var(--text-muted)' }}>Try broadening your search or choosing a different category.</p>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-};
-
-export default FindWorkers;
+export default function FindWorkers(){
+ const [params,setParams]=useSearchParams(),[workers,setWorkers]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+ const search=params.get('search')||'',location=params.get('location')||'',category=params.get('category')||'',matching=!!(search||location);
+ useEffect(()=>{let active=true;setLoading(true);setError('');
+ async function fetchWorkers(){try{let result;if(matching){const response=await workerService.matchWorkers({service:search||category||'General Service',location:location||undefined});result=(response.matches||[]).map(m=>({...m.worker,matchScore:m.matchScore,scoreBreakdown:m.breakdown}));}else{result=(await workerService.getWorkers({category})).data||[];}if(active)setWorkers(result);}catch(e){if(active){setError(e.message);setWorkers([]);}}finally{if(active)setLoading(false);}}
+ fetchWorkers();return()=>{active=false;};},[search,location,category,matching,retry]);
+ function submit({search,location}){const next=new URLSearchParams();if(search.trim())next.set('search',search.trim());if(location.trim())next.set('location',location.trim());setParams(next);}
+ return <div className="section container"><div className="page-heading"><h1>Find professionals</h1><p>Search by service or location and compare real worker profiles.</p></div><div className="directory-search"><SearchBar key={params.toString()} onSearch={submit} initialQuery={search} initialLocation={location}/></div><div className="section-head results-head"><div><h2>{matching?'Ranked matches':category?'Category results':'Worker directory'}</h2>{!loading&&!error&&<p>{workers.length} {workers.length===1?'professional':'professionals'} found{matching?' · Ranked using skills, location, availability and ratings':''}</p>}</div>{params.size>0&&<Link to="/workers" className="text-link">Clear filters</Link>}</div>{error?<div className="empty-state" role="alert"><h3>Unable to load workers</h3><p>{error}</p><button className="btn btn-outline" onClick={()=>setRetry(n=>n+1)}>Try again</button></div>:loading?<Loader label="Loading professionals…"/>:workers.length?<div className="results-grid">{workers.map(w=><WorkerCard key={w._id} worker={w}/>)}</div>:<div className="empty-state"><h3>No matching workers yet</h3><p>Try a different service or location, or browse all categories.</p><Link className="btn btn-outline" to="/categories">Browse categories</Link></div>}</div>;
+}

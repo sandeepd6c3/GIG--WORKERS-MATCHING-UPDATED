@@ -8,6 +8,7 @@ const WorkerReviews = () => {
   const { user } = useAuth();
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState('');
 
   useEffect(() => {
     const fetchReviews = async () => {
@@ -16,7 +17,7 @@ const WorkerReviews = () => {
         const res = await api.get(`/reviews/worker/${id}`);
         setReviews(res.data || res || []);
       } catch (err) {
-        setReviews([]);
+        setError(err.message);
       } finally {
         setLoading(false);
       }
@@ -25,6 +26,7 @@ const WorkerReviews = () => {
     else setLoading(false);
   }, [user]);
 
+  if(error)return <div className="section container"><p role="alert" className="error-state">{error}</p></div>;
   if (loading) return <Loader label="Loading customer reviews..." />;
 
   return (

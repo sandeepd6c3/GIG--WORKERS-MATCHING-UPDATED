@@ -11,7 +11,7 @@ const AdminNavbar = () => {
       alignItems: 'center',
       justifyContent: 'space-between',
       padding: '0 1.75rem',
-      position: 'sticky',
+      position: 'relative',
       top: 0,
       zIndex: 90
     }}>
@@ -47,7 +47,7 @@ const AdminNavbar = () => {
           color: 'var(--text-main)'
         }}>
           <User size={16} color="var(--accent-green)" />
-          <span style={{ fontWeight: 600 }}>Super Admin</span>
+          <span style={{ fontWeight: 600 }}>Administrator</span>
         </div>
       </div>
     </header>

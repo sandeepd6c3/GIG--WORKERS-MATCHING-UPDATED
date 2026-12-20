@@ -1,11 +1,10 @@
 import React,{lazy,Suspense} from 'react';
 import Loader from '../components/common/Loader';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 
 // Auth Pages
 const Login = lazy(()=>import('../pages/auth/Login'));
 const Register = lazy(()=>import('../pages/auth/Register'));
-const ForgotPassword = lazy(()=>import('../pages/auth/ForgotPassword'));
 
 // Customer Pages
 const Home = lazy(()=>import('../pages/customer/Home'));
@@ -21,7 +20,6 @@ const CustomerProfile = lazy(()=>import('../pages/customer/Profile'));
 const WorkerDashboard = lazy(()=>import('../pages/worker/Dashboard'));
 const WorkerPublicProfile = lazy(()=>import('../pages/worker/Profile'));
 const WorkerBookings = lazy(()=>import('../pages/worker/Bookings'));
-const WorkerEarnings = lazy(()=>import('../pages/worker/Earnings'));
 const WorkerReviews = lazy(()=>import('../pages/worker/Reviews'));
 const WorkerVerification = lazy(()=>import('../pages/worker/Verification'));
 const WorkerNotifications = lazy(()=>import('../pages/worker/Notifications'));
@@ -34,9 +32,7 @@ const AdminBookings = lazy(()=>import('../pages/admin/Bookings'));
 const AdminCategories = lazy(()=>import('../pages/admin/Categories'));
 const AdminReviews = lazy(()=>import('../pages/admin/Reviews'));
 const AdminPayments = lazy(()=>import('../pages/admin/Payments'));
-const AdminAnalytics = lazy(()=>import('../pages/admin/Analytics'));
 const AdminVerification = lazy(()=>import('../pages/admin/Verification'));
-const AdminSettings = lazy(()=>import('../pages/admin/Settings'));
 
 import ProtectedRoute from '../components/common/ProtectedRoute';
 const NotFound = lazy(()=>import('../pages/common/NotFound'));
@@ -45,7 +41,7 @@ import useAuth from '../hooks/useAuth';
 const ProfileDispatcher = () => {
   const { user } = useAuth();
   if (user?.role === 'worker') return <WorkerPublicProfile />;
-  if (user?.role === 'admin') return <AdminSettings />;
+  if (user?.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
   return <CustomerProfile />;
 };
 
@@ -59,7 +55,7 @@ const AppRoutes = () => {
       <Route path="/workers/:id" element={<WorkerProfile />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/forgot-password" element={<Navigate to="/login" replace />} />
 
       {/* Customer Protected Routes */}
       <Route path="/booking/:workerId" element={<ProtectedRoute allowedRoles={['customer']}><Booking /></ProtectedRoute>} />
@@ -71,7 +67,7 @@ const AppRoutes = () => {
       <Route path="/worker/dashboard" element={<ProtectedRoute allowedRoles={['worker']}><WorkerDashboard /></ProtectedRoute>} />
       <Route path="/worker/profile" element={<ProtectedRoute allowedRoles={['worker']}><WorkerPublicProfile /></ProtectedRoute>} />
       <Route path="/worker/bookings" element={<ProtectedRoute allowedRoles={['worker']}><WorkerBookings /></ProtectedRoute>} />
-      <Route path="/worker/earnings" element={<ProtectedRoute allowedRoles={['worker']}><WorkerEarnings /></ProtectedRoute>} />
+      <Route path="/worker/earnings" element={<Navigate to="/worker/dashboard" replace />} />
       <Route path="/worker/reviews" element={<ProtectedRoute allowedRoles={['worker']}><WorkerReviews /></ProtectedRoute>} />
       <Route path="/worker/verification" element={<ProtectedRoute allowedRoles={['worker']}><WorkerVerification /></ProtectedRoute>} />
       <Route path="/worker/notifications" element={<ProtectedRoute allowedRoles={['worker']}><WorkerNotifications /></ProtectedRoute>} />
@@ -84,9 +80,9 @@ const AppRoutes = () => {
       <Route path="/admin/categories" element={<ProtectedRoute allowedRoles={['admin']}><AdminCategories /></ProtectedRoute>} />
       <Route path="/admin/reviews" element={<ProtectedRoute allowedRoles={['admin']}><AdminReviews /></ProtectedRoute>} />
       <Route path="/admin/payments" element={<ProtectedRoute allowedRoles={['admin']}><AdminPayments /></ProtectedRoute>} />
-      <Route path="/admin/analytics" element={<ProtectedRoute allowedRoles={['admin']}><AdminAnalytics /></ProtectedRoute>} />
+      <Route path="/admin/analytics" element={<Navigate to="/admin/dashboard" replace />} />
       <Route path="/admin/verification" element={<ProtectedRoute allowedRoles={['admin']}><AdminVerification /></ProtectedRoute>} />
-      <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['admin']}><AdminSettings /></ProtectedRoute>} />
+      <Route path="/admin/settings" element={<Navigate to="/admin/dashboard" replace />} />
 
       {/* 404 Catch-All Route */}
       <Route path="*" element={<NotFound />} />

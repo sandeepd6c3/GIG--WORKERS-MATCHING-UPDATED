@@ -9,11 +9,12 @@ import { formatCurrency, formatDate } from '../../utils/helpers';
 const AdminBookings = () => {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState('');
 
   useEffect(() => {
     adminService.getBookings()
       .then(res => setBookings(res))
-      .finally(() => setLoading(false));
+      .catch(e=>setError(e.message)).finally(() => setLoading(false));
   }, []);
 
   const columns = [
@@ -50,7 +51,7 @@ const AdminBookings = () => {
         <Sidebar />
         <main style={{ flex: 1, padding: '2.5rem' }}>
           <h1 style={{ fontSize: '1.9rem', marginBottom: '1.5rem', color: 'var(--text-main)' }}>All Platform Bookings</h1>
-          {loading ? (
+          {error ? <p role="alert" className="error-state">{error}</p> : loading ? (
             <Loader label="Fetching platform bookings audit..." />
           ) : (
             <DataTable columns={columns} data={bookings} emptyMessage="No bookings records found." />
