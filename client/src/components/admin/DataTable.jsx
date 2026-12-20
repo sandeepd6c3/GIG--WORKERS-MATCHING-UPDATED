@@ -1,55 +1,12 @@
 import React from 'react';
 
-const DataTable = ({ columns, data, emptyMessage = 'No records found' }) => {
-  return (
-    <div style={{
-      overflowX: 'auto',
-      background: 'var(--bg-surface)',
-      borderRadius: 'var(--radius-lg)',
-      border: '1px solid var(--border-color)',
-      boxShadow: 'var(--shadow-sm)'
-    }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.9rem' }}>
-        <thead>
-          <tr style={{ background: 'var(--bg-surface-elevated)', borderBottom: '1px solid var(--border-color)' }}>
-            {columns.map((col, idx) => (
-              <th key={idx} style={{ padding: '0.95rem 1.15rem', color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                {col.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data && data.length > 0 ? (
-            data.map((row, rowIdx) => (
-              <tr
-                key={rowIdx}
-                style={{
-                  borderBottom: rowIdx === data.length - 1 ? 'none' : '1px solid var(--border-color)',
-                  transition: 'var(--transition)'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-surface-subtle)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-              >
-                {columns.map((col, colIdx) => (
-                  <td key={colIdx} style={{ padding: '0.95rem 1.15rem', color: 'var(--text-main)', fontSize: '0.88rem' }}>
-                    {col.render ? col.render(row) : row[col.accessor]}
-                  </td>
-                ))}
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td colSpan={columns.length} style={{ padding: '3rem 1rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                {emptyMessage}
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
-    </div>
-  );
-};
-
-export default DataTable;
-
+export default function DataTable({ columns, data, emptyMessage = 'No records found' }) {
+  return <div className="data-table-wrap" role="region" aria-label="Records" tabIndex={0}>
+    <table className="data-table" role="table">
+      <thead role="rowgroup"><tr role="row">{columns.map((col,i) => <th key={i} scope="col" role="columnheader">{col.header}</th>)}</tr></thead>
+      <tbody role="rowgroup">{data?.length ? data.map((row,i) => <tr role="row" key={row._id || row.id || i}>
+        {columns.map((col,j) => <td key={j} role="cell"><span className="data-cell-label" aria-hidden="true">{col.header}</span><div className="data-cell-value">{col.render ? col.render(row) : row[col.accessor]}</div></td>)}
+      </tr>) : <tr role="row"><td role="cell" className="data-table-empty" colSpan={columns.length}>{emptyMessage}</td></tr>}</tbody>
+    </table>
+  </div>;
+}
