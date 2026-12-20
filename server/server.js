@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import {bootstrapAdmin} from './services/adminBootstrap.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -70,6 +71,9 @@ async function start(){
   await connectDB();
   // Ensure unique/TTL indexes exist before accepting traffic, including sessions and OTP.
   await Promise.all(Object.values(mongoose.models).map(model=>model.init()));
+  // One-time operator configuration, never issued through public signup.
+  try { const status=await bootstrapAdmin(); if(status!=='disabled')console.log('Administrator bootstrap:',status); }
+  catch { console.error('Administrator bootstrap refused; check configuration and existing accounts'); }
   const server=createServer(createApp());
   server.listen(process.env.PORT||5000,()=>console.log('GigMatch API listening'));
   const close=()=>server.close(async()=>{await mongoose.disconnect();process.exit(0);});
