@@ -8,9 +8,9 @@ const WorkerProfile = () => {
   const [formData, setFormData] = useState({
     title: user?.title || '',
     categoryName:user?.categoryName||'', experienceYears:user?.experienceYears||0,
-    hourlyRate: user?.hourlyRate || 45,
+    hourlyRate: user?.hourlyRate || 0,
     bio: user?.bio || '',
-    skills: Array.isArray(user?.skills) ? user.skills.join(', ') : (user?.skills || 'Repairs, Installation, Maintenance'),
+    skills: Array.isArray(user?.skills) ? user.skills.join(', ') : (user?.skills || ''),
     location: user?.location || ''
   });
   const [saved, setSaved] = useState(false);
@@ -21,9 +21,9 @@ const WorkerProfile = () => {
       setFormData({
         title: user.title || '',
         categoryName:user.categoryName||'', experienceYears:user.experienceYears||0,
-        hourlyRate: user.hourlyRate || 45,
+        hourlyRate: user.hourlyRate || 0,
         bio: user.bio || '',
-        skills: Array.isArray(user.skills) ? user.skills.join(', ') : (user.skills || 'Repairs, Installation, Maintenance'),
+        skills: Array.isArray(user.skills) ? user.skills.join(', ') : (user.skills || ''),
         location: user.location || ''
       });
     }
@@ -130,11 +130,11 @@ const WorkerProfile = () => {
               gap: '0.3rem',
               fontWeight: 600
             }}>
-              {user?.isVerified ? '✓ Identity Verified' : '⏳ Verification In Review'}
+              {user?.isVerified ? '✓ Identity Verified' : 'Not verified'}
             </span>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>•</span>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
-              ${formData.hourlyRate}/hr
+              ₹{formData.hourlyRate}/hr
             </span>
           </div>
         </div>
@@ -167,9 +167,9 @@ const WorkerProfile = () => {
         </div>
 
         <div>
-          <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-main)' }}>Hourly Rate ($ USD)</label>
+          <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-main)' }}>Hourly rate (₹ INR)</label>
           <input
-            type="number"
+            type="number" min="1" max="100000"
             className="form-control"
             value={formData.hourlyRate}
             onChange={(e) => setFormData({ ...formData, hourlyRate: e.target.value })}
@@ -196,7 +196,7 @@ const WorkerProfile = () => {
           />
         </div>
 
-        <div style={{display:'grid',gap:'0.75rem',marginBottom:'1rem'}}><label>Service category<input className="form-control" value={formData.categoryName} onChange={e=>setFormData({...formData,categoryName:e.target.value})}/></label><label>Years of experience<input type="number" min="0" max="60" className="form-control" value={formData.experienceYears} onChange={e=>setFormData({...formData,experienceYears:e.target.value})}/></label></div>
+        <div style={{display:'grid',gap:'0.75rem',marginBottom:'1rem'}}><label>Service location<input className="form-control" value={formData.location} onChange={e=>setFormData({...formData,location:e.target.value})}/></label><label>Service category<input className="form-control" value={formData.categoryName} onChange={e=>setFormData({...formData,categoryName:e.target.value})}/></label><label>Years of experience<input type="number" min="0" max="60" className="form-control" value={formData.experienceYears} onChange={e=>setFormData({...formData,experienceYears:e.target.value})}/></label></div>
         <button type="button" onClick={handleSave} className="btn btn-primary btn-block" style={{ padding: '0.85rem' }}>
           <Save size={18} /> Save Worker Profile
         </button>

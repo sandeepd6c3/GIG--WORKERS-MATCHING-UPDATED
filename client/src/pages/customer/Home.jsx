@@ -1,144 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Zap, Star, Award, Sparkles, ArrowRight, CheckCircle2 } from 'lucide-react';
+import React,{useState,useEffect} from 'react';
+import {Link,useNavigate} from 'react-router-dom';
+import {ArrowRight, Search, CalendarCheck, UsersRound, SlidersHorizontal} from 'lucide-react';
 import SearchBar from '../../components/customer/SearchBar';
 import CategoryCard from '../../components/customer/CategoryCard';
 import WorkerCard from '../../components/customer/WorkerCard';
 import categoryService from '../../services/categoryService';
 import workerService from '../../services/workerService';
-
-const Home = () => {
-  const navigate = useNavigate();
-  const [categories, setCategories] = useState([]);
-  const [featuredWorkers, setFeaturedWorkers] = useState([]);
-
-  useEffect(() => {
-    categoryService.getCategories().then(res => setCategories(res.slice(0, 4))).catch(()=>setCategories([]));
-    workerService.getWorkers().then(res => setFeaturedWorkers(res.data?.slice(0, 3) || [])).catch(()=>setFeaturedWorkers([]));
-  }, []);
-
-  const handleSearch = ({ search, location }) => {
-    const params = new URLSearchParams();
-    if (search) params.set('search', search);
-    if (location) params.set('location', location);
-    navigate(`/workers?${params.toString()}`);
-  };
-
-  return (
-    <div>
-      {/* Hero Section */}
-      <section style={{
-        background: 'linear-gradient(180deg, #070a12 0%, #0c1424 50%, var(--bg-page) 100%)',
-        color: '#ffffff',
-        padding: '6rem 0 6.5rem 0',
-        textAlign: 'center',
-        position: 'relative',
-        borderBottom: '1px solid var(--border-color)'
-      }}>
-        <div className="container">
-          <span style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            background: 'var(--accent-green-soft)',
-            border: '1px solid var(--accent-green-border)',
-            color: 'var(--accent-green)',
-            fontSize: '0.825rem',
-            fontWeight: 700,
-            padding: '0.4rem 1rem',
-            borderRadius: 'var(--radius-full)',
-            marginBottom: '1.5rem',
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-            boxShadow: 'var(--accent-green-glow)'
-          }}>
-            <Sparkles size={15} /> AI-Powered Gig Worker Matching
-          </span>
-
-          <h1 style={{
-            fontSize: '3.4rem',
-            color: 'var(--text-white)',
-            maxWidth: '880px',
-            margin: '0 auto 1.35rem auto',
-            lineHeight: 1.15,
-            fontFamily: 'Sora, Outfit, sans-serif',
-            letterSpacing: '-0.03em'
-          }}>
-            Book Top-Rated Local Experts <br />
-            <span style={{
-              background: 'linear-gradient(135deg, #10b981 0%, #34d399 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              display: 'inline-block'
-            }}>
-              In Under 60 Seconds
-            </span>
-          </h1>
-
-          <p style={{ fontSize: '1.15rem', color: 'var(--text-secondary)', maxWidth: '650px', margin: '0 auto 2.75rem auto', lineHeight: 1.6 }}>
-            Verified background checks, instant scheduling, transparent hourly rates, and gold-tier service guarantees.
-          </p>
-
-          <SearchBar onSearch={handleSearch} />
-
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '2.25rem', marginTop: '3.25rem', flexWrap: 'wrap', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--text-secondary)' }}>
-              <CheckCircle2 size={17} color="var(--accent-green)" /> 100% Background Verified
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--text-secondary)' }}>
-              <CheckCircle2 size={17} color="var(--accent-green)" /> Instant Upfront Pricing
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--text-secondary)' }}>
-              <CheckCircle2 size={17} color="var(--accent-green)" /> Satisfaction Guaranteed
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Categories */}
-      <section className="section">
-        <div className="container">
-          <div className="section-head">
-            <div>
-              <span className="eyebrow"><Sparkles size={13} /> Services Available</span>
-              <h2 style={{ fontSize: '1.9rem' }}>Popular Gig Categories</h2>
-            </div>
-            <Link to="/categories" style={{ color: 'var(--accent-green)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.95rem' }}>
-              View All Categories <ArrowRight size={16} />
-            </Link>
-          </div>
-
-          <div className="category-grid">
-            {categories.map((cat) => (
-              <CategoryCard key={cat.id || cat._id} category={cat} />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Featured Workers */}
-      <section className="section" style={{ background: 'var(--bg-surface-subtle)', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
-        <div className="container">
-          <div className="section-head">
-            <div>
-              <span className="eyebrow"><Award size={13} /> Top Rated Talent</span>
-              <h2 style={{ fontSize: '1.9rem' }}>Featured Gig Workers Nearby</h2>
-            </div>
-            <Link to="/workers" style={{ color: 'var(--accent-green)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.95rem' }}>
-              Explore All Workers <ArrowRight size={16} />
-            </Link>
-          </div>
-
-          <div className="results-grid">
-            {featuredWorkers.map((worker) => (
-              <WorkerCard key={worker._id} worker={worker} />
-            ))}
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-};
-
-export default Home;
-
+import useAuth from '../../hooks/useAuth';
+export default function Home(){
+ const navigate=useNavigate(),{user}=useAuth();
+ const [categories,setCategories]=useState(null),[workers,setWorkers]=useState(null),[errors,setErrors]=useState({});
+ useEffect(()=>{let active=true;categoryService.getCategories().then(r=>active&&setCategories(r.slice(0,8))).catch(()=>active&&setErrors(e=>({...e,categories:true})));workerService.getWorkers().then(r=>active&&setWorkers((r.data||[]).slice(0,3))).catch(()=>active&&setErrors(e=>({...e,workers:true})));return()=>{active=false;};},[]);
+ function search({search,location}){const p=new URLSearchParams();if(search.trim())p.set('search',search.trim());if(location.trim())p.set('location',location.trim());navigate('/workers'+(p.size?'?'+p:''));}
+ return <>
+ <section className="market-hero"><div className="container hero-grid"><div className="hero-content"><h1>Find the right local professional<span>.</span></h1><p>Search by service and location, compare worker profiles and request a booking that fits your needs.</p><SearchBar onSearch={search}/><div className="hero-links"><Link to="/categories">Explore services <ArrowRight size={16}/></Link>{!user&&<Link to="/register?role=worker">Offer your services <ArrowRight size={16}/></Link>}</div></div><div className="hero-guide"><div className="guide-label">How it works</div>{[[Search,'Find your service','Search for a skill or location.'],[SlidersHorizontal,'Compare matches','Review skills, rates and availability.'],[CalendarCheck,'Request a booking','Choose a date and wait for acceptance.']].map(([Icon,title,desc])=><div className="guide-item" key={title}><span><Icon size={22}/></span><div><h3>{title}</h3><p>{desc}</p></div></div>)}</div></div></section>
+ <section className="section container"><div className="section-head"><div><h2>Browse services</h2><p>Choose a category to explore professionals.</p></div><Link className="text-link" to="/categories">All categories <ArrowRight size={17}/></Link></div>{errors.categories?<div className="empty-state" role="alert">Categories could not be loaded. <Link to="/categories">Try again</Link></div>:categories===null?<div className="empty-state" role="status">Loading services…</div>:categories.length?<div className="category-grid">{categories.map(c=><CategoryCard key={c._id||c.id} category={c}/>)}</div>:<div className="empty-state">No service categories are available yet.</div>}</section>
+ <section className="section section-tinted"><div className="container"><div className="section-head"><div><h2>Explore professionals</h2><p>Discover verified profiles and their hourly rates.</p></div><Link className="text-link" to="/workers">View directory <ArrowRight size={17}/></Link></div>{errors.workers?<div className="empty-state" role="alert">Worker profiles could not be loaded. <Link to="/workers">Try again</Link></div>:workers===null?<div className="empty-state" role="status">Loading professionals…</div>:workers.length?<div className="results-grid">{workers.map(w=><WorkerCard key={w._id} worker={w}/>)}</div>:<div className="empty-state"><UsersRound size={32}/><h3>No verified professionals listed yet</h3><p>Check the directory as new workers become available.</p></div>}</div></section>
+ </>;
+}

@@ -8,7 +8,7 @@ const CategoryCard = ({ category }) => {
   const IconComponent = Icons[category.icon] || Icons.Wrench;
 
   return (
-    <Link to={`/workers?category=${category.slug || category.name.toLowerCase()}`} className="card-white card-white-hover" style={{
+    <Link to={`/workers?category=${encodeURIComponent(category.slug || category.name.toLowerCase())}`} className="card-white card-white-hover" style={{
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'flex-start',
@@ -35,11 +35,11 @@ const CategoryCard = ({ category }) => {
         {category.name}
       </h3>
       <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.25rem', lineHeight: 1.5 }}>
-        {category.description || 'Verified gig specialists available near you.'}
+        {category.description || 'Explore this service category.'}
       </p>
 
       <span style={{ marginTop: 'auto', fontSize: '0.825rem', fontWeight: 600, color: 'var(--accent-green)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-        {category.count || 0} Workers →
+        Explore services →
       </span>
     </Link>
   );

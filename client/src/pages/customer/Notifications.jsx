@@ -3,22 +3,22 @@ import { useNotification } from '../../context/NotificationContext';
 import { Bell, CheckCheck } from 'lucide-react';
 
 const CustomerNotifications = () => {
-  const { notifications, markAllAsRead } = useNotification();
+  const { notifications, error, markAllAsRead } = useNotification();
 
   return (
     <div className="section container">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '2rem', marginBottom: '0.3rem', color: 'var(--text-main)' }}>Notifications</h1>
-          <p style={{ color: 'var(--text-muted)' }}>Stay updated on booking status changes & message alerts</p>
+          <p style={{ color: 'var(--text-muted)' }}>Stay updated on booking status changes</p>
         </div>
-        <button onClick={markAllAsRead} className="btn btn-outline btn-sm" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+        <button onClick={markAllAsRead} disabled={!notifications.some(n=>!n.read)} className="btn btn-outline btn-sm" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <CheckCheck size={16} /> Mark all as read
         </button>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        {notifications.length > 0 ? (
+        {error?<p role="alert" className="error-state">{error}</p>:notifications.length > 0 ? (
           notifications.map((n) => (
             <div key={n._id || n.id} className="card-white" style={{ borderLeft: `4px solid ${n.read ? 'var(--border-color)' : 'var(--accent-green)'}` }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.5rem' }}>

@@ -18,7 +18,7 @@ const SearchBar = ({ onSearch, initialQuery = '', initialLocation = '' }) => {
         <Search size={20} color="var(--accent-green)" />
         <input
           type="text"
-          placeholder="What gig service do you need? (e.g. Electrician)"
+          aria-label="Service or skill" maxLength={100} placeholder="Service or skill"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -30,7 +30,7 @@ const SearchBar = ({ onSearch, initialQuery = '', initialLocation = '' }) => {
         <MapPin size={20} color="var(--accent-green)" />
         <input
           type="text"
-          placeholder="Location / Area code"
+          aria-label="City or area" maxLength={100} placeholder="City or area"
           value={location}
           onChange={(e) => setLocation(e.target.value)}
         />

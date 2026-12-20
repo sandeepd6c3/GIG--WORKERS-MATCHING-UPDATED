@@ -10,16 +10,14 @@ const navItems = [
   { path: '/admin/categories', label: 'Categories', icon: Layers },
   { path: '/admin/reviews', label: 'Reviews', icon: Star },
   { path: '/admin/payments', label: 'Payments', icon: CreditCard },
-  { path: '/admin/analytics', label: 'Analytics', icon: BarChart2 },
   { path: '/admin/verification', label: 'Verifications', icon: ShieldCheck },
-  { path: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 
 const Sidebar = () => {
   const location = useLocation();
 
   return (
-    <aside style={{
+    <aside className="admin-sidebar" style={{
       width: '240px',
       background: 'var(--navy-dark)',
       color: 'var(--text-secondary)',

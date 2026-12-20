@@ -3,22 +3,25 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Star, MapPin, Shield, CheckCircle2, Calendar, Clock, DollarSign, Award } from 'lucide-react';
 import workerService from '../../services/workerService';
 import { formatCurrency, getBadgeColorClass } from '../../utils/helpers';
+import useAuth from '../../hooks/useAuth';
 import Loader from '../../components/common/Loader';
 
 const WorkerProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const {user}=useAuth();
+  const [error,setError]=useState('');
   const [worker, setWorker] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     workerService.getWorkerById(id)
-      .then(res => setWorker(res)).catch(err=>alert(err.message))
+      .then(res => setWorker(res)).catch(err=>setError(err.message))
       .finally(() => setLoading(false));
   }, [id]);
 
   if (loading) return <Loader label="Loading worker profile..." />;
-  if (!worker) return <div className="container section">Worker not found</div>;
+  if (!worker) return <div className="container section"><h2>{error||"Worker not found"}</h2><Link className="text-link" to="/workers">Back to directory</Link></div>;
 
   const badgeClass = getBadgeColorClass(worker.trustTier);
 
@@ -30,7 +33,7 @@ const WorkerProfile = () => {
         <div>
           <div className="card-white" style={{ display: 'flex', gap: '1.5rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
             <img
-              src={worker.avatar}
+              src={worker.avatar||undefined}
               alt={worker.name}
               style={{
                 width: '110px',
@@ -45,7 +48,7 @@ const WorkerProfile = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
                 <h1 style={{ fontSize: '1.8rem', color: 'var(--text-main)' }}>{worker.name}</h1>
                 <span className={`trust-badge ${badgeClass}`}>
-                  <Shield size={14} /> {worker.trustTier || 'Silver Tier'}
+                  <Shield size={14} /> Verified profile
                 </span>
               </div>
               <p style={{ fontSize: '1rem', color: 'var(--text-muted)', marginBottom: '0.65rem' }}>{worker.title}</p>
@@ -108,20 +111,20 @@ const WorkerProfile = () => {
                 fontSize: '0.75rem',
                 fontWeight: 700
               }}>
-                {worker.isAvailable ? 'Available Now' : 'Busy'}
+                {worker.isAvailable ? 'Available' : 'Busy'}
               </span>
             </div>
 
             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-              Instant booking with transparent pricing & customer protection policy.
+              Request a service and wait for the worker to accept.
             </p>
 
             <button
-              onClick={() => navigate(`/booking/${worker._id}`)}
+              disabled={!worker.isAvailable || !!(user&&user.role!=='customer')} onClick={() => navigate(`/booking/${worker._id}`)}
               className="btn btn-primary btn-block"
               style={{ padding: '0.85rem' }}
             >
-              Book Service Now
+              {!worker.isAvailable?"Unavailable":user&&user.role!=='customer'?"Customer accounts only":"Request booking"}
             </button>
           </div>
         </div>

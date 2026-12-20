@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
+import useAuth from '../../hooks/useAuth';
 import workerService from '../../services/workerService';
 
 const AvailabilityToggle = ({ initialAvailable = true }) => {
+  const {setUser}=useAuth();
+  const [error,setError]=useState('');
   const [isAvailable, setIsAvailable] = useState(initialAvailable);
   const [updating, setUpdating] = useState(false);
 
   const handleToggle = async () => {
-    setUpdating(true);
+    setUpdating(true);setError('');
     try {
       const nextState = !isAvailable;
       await workerService.updateAvailability(nextState);
-      setIsAvailable(nextState);
+      setIsAvailable(nextState);setUser(u=>({...u,isAvailable:nextState}));
     } catch (err) {
-      console.error(err);
+      setError(err.message);
     } finally {
       setUpdating(false);
     }
@@ -36,11 +39,13 @@ const AvailabilityToggle = ({ initialAvailable = true }) => {
           {isAvailable ? '🟢 Online & Accepting Jobs' : '⚪ Offline / Unavailable'}
         </h4>
         <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-          {isAvailable ? 'Visible to customers in instant search' : 'Hidden from active job matching'}
+          {isAvailable ? 'Accepting booking requests' : 'Not accepting booking requests'}
         </span>
       </div>
 
+      {error&&<p role="alert">{error}</p>}
       <button
+        aria-label="Accept booking requests" role="switch" aria-checked={isAvailable}
         onClick={handleToggle}
         disabled={updating}
         style={{

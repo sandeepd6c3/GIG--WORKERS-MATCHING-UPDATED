@@ -9,11 +9,12 @@ import { formatCurrency } from '../../utils/helpers';
 const AdminWorkers = () => {
   const [workers, setWorkers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState('');
 
   useEffect(() => {
     adminService.getWorkers()
       .then(res => setWorkers(res))
-      .finally(() => setLoading(false));
+      .catch(e=>setError(e.message)).finally(() => setLoading(false));
   }, []);
 
   const columns = [
@@ -32,7 +33,7 @@ const AdminWorkers = () => {
         <Sidebar />
         <main style={{ flex: 1, padding: '2.5rem' }}>
           <h1 style={{ fontSize: '1.9rem', marginBottom: '1.5rem', color: 'var(--text-main)' }}>Gig Worker Management</h1>
-          {loading ? (
+          {error ? <p role="alert" className="error-state">{error}</p> : loading ? (
             <Loader label="Loading workers directory..." />
           ) : (
             <DataTable columns={columns} data={workers} emptyMessage="No registered gig workers found." />

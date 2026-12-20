@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import bookingService from '../../services/bookingService';
 import api from '../../services/api';
-import {payBooking} from '../../services/paymentService';
+
 import Loader from '../../components/common/Loader';
 import { formatDate, formatTime, formatCurrency } from '../../utils/helpers';
 import { Calendar, Clock, MapPin } from 'lucide-react';
@@ -11,13 +11,15 @@ const MyBookings = () => {
   const [reviewing,setReviewing]=useState(null);
   const [rating,setRating]=useState(5),[comment,setComment]=useState('');
   const [loading, setLoading] = useState(true);
+  const [error,setError]=useState('');
 
   useEffect(() => {
     bookingService.getMyBookings()
-      .then(res => setBookings(res)).catch(err=>alert(err.message))
+      .then(res => setBookings(res)).catch(err=>setError(err.message))
       .finally(() => setLoading(false));
   }, []);
 
+  if (error) return <div className="section container"><p role="alert" className="error-state">{error}</p><button className="btn btn-outline" onClick={()=>window.location.reload()}>Try again</button></div>;
   if (loading) return <Loader label="Fetching your gig bookings..." />;
 
   const getStatusBadge = (status) => {
@@ -82,22 +84,6 @@ const MyBookings = () => {
                   </span>
                   <div style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-main)' }}>{formatCurrency(b.totalAmount)}</div>
                   
-                  {b.status === 'completed' && b.paymentStatus !== 'completed' && (
-                    <button
-                      onClick={async () => {
-                        try {
-                          const updated = await payBooking(b._id);
-                          setBookings(prev => prev.map(item => item._id === b._id ? updated : item));
-                        } catch (err) {
-                          alert(err.message || 'Payment processing failed');
-                        }
-                      }}
-                      className="btn btn-primary btn-sm"
-                      style={{ marginTop: '0.25rem' }}
-                    >
-                      💳 Pay Now
-                    </button>
-                  )}
                   {['pending','accepted'].includes(b.status) && <button className="btn btn-outline btn-sm" onClick={async()=>{try{const updated=await bookingService.updateBookingStatus(b._id,'cancelled');setBookings(prev=>prev.map(item=>item._id===b._id?updated:item));}catch(e){alert(e.message);}}}>Cancel booking</button>}
                   {b.status==='completed' && <button className="btn btn-outline btn-sm" onClick={()=>{setReviewing(b);setRating(5);setComment('');}}>Write review</button>}
                   {b.paymentStatus === 'completed' && (

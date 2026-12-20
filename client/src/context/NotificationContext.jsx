@@ -7,20 +7,21 @@ export const NotificationContext = createContext();
 export const NotificationProvider = ({ children }) => {
   const {user}=useContext(AuthContext);
   const [notifications, setNotifications] = useState([]);
+  const [error,setError]=useState('');
 
   const fetchNotifications = async () => {
     if (!user) return;
     try {
       const response = await api.get('/notifications');
       const list = Array.isArray(response) ? response : response.data || [];
-      setNotifications(list);
+      setNotifications(list);setError('');
     } catch (err) {
-      // Offline fallback
+      setError(err.message);
     }
   };
 
   useEffect(() => {
-    setNotifications([]);
+    setNotifications([]);setError('');
     if(!user) return;
     fetchNotifications();
     const timer=setInterval(fetchNotifications,30000);
@@ -32,7 +33,7 @@ export const NotificationProvider = ({ children }) => {
       await api.patch('/notifications/read-all');
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     } catch (err) {
-      // Silently handle
+      setError(err.message);
     }
   };
 
@@ -43,7 +44,7 @@ export const NotificationProvider = ({ children }) => {
   const unreadCount = notifications.filter(n => !n.read).length;
 
   return (
-    <NotificationContext.Provider value={{ notifications, unreadCount, markAllAsRead, addNotification, refreshNotifications: fetchNotifications }}>
+    <NotificationContext.Provider value={{ notifications, error, unreadCount, markAllAsRead, addNotification, refreshNotifications: fetchNotifications }}>
       {children}
     </NotificationContext.Provider>
   );
