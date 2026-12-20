@@ -27,11 +27,10 @@ export default function Home(){
   <section className="container intro-wrap">
    <div className="market-hero">
     <div className="hero-content">
-      <h1>Local services, <br/>in skilled hands.</h1>
+      <h1>Local services, <span>in skilled hands.</span></h1>
       <p>Find a professional near you, compare hourly rates and request a booking.</p>
       <SearchBar onSearch={search} initialLocation={city} onLocationDetected={({location})=>setCity(location)}/>
     </div>
-    <img className="hero-photo" src="/services/hero.webp" width="900" height="600" alt="Electrician fitting a wall switch" fetchPriority="high"/>
    </div>
   </section>
   <section className="section container"><div className="section-head"><div><h2>Browse services</h2>{city&&<p className="selected-city"><MapPin size={16}/> {city}</p>}</div><Link className="text-link" to={categoryPage}>All categories {categories&&<span>({categories.length})</span>} <ArrowRight size={17}/></Link></div>

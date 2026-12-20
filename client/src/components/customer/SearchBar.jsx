@@ -9,6 +9,7 @@ export default function SearchBar({onSearch,initialQuery='',initialLocation='',o
   const editVersion=useRef(0);
   function submit(e) {
     e.preventDefault();
+    editVersion.current++;
     saveServiceCity(location);
     onSearch?.({search:query,location});
   }
@@ -17,12 +18,17 @@ export default function SearchBar({onSearch,initialQuery='',initialLocation='',o
     const version=editVersion.current;
     setBusy(true);setNotice('');
     try {
-      const city=await detectServiceCity();
+      const {city,approximate}=await detectServiceCity();
       if(version!==editVersion.current)return;
-      setLocation(city);saveServiceCity(city);
+      setLocation(city);
+      if (approximate) {
+        setNotice('Nearby city: '+city+' (approximate). Check or edit it before searching.');
+        return;
+      }
+      saveServiceCity(city);
       setNotice('Detected city: '+city);
       onLocationDetected?.({search:query,location:city});
-    } catch(error) {setNotice(error?.message?.includes('manually')||error?.message?.includes('instead')?error.message:'Could not detect your city. Enter it manually.');}
+    } catch(error) {if(version!==editVersion.current)return;setNotice(error?.message?.includes('manually')||error?.message?.includes('instead')?error.message:'Could not detect your city. Enter it manually.');}
     finally {setBusy(false);}
   }
   return <div className="market-search">

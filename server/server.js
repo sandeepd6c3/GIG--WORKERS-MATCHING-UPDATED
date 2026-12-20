@@ -32,7 +32,7 @@ export function createApp(){
   app.use(helmet({crossOriginOpenerPolicy:{policy:'same-origin-allow-popups'},contentSecurityPolicy:{directives:{
     scriptSrc:["'self'","https://accounts.google.com","https://checkout.razorpay.com"],
     frameSrc:["'self'","https://accounts.google.com","https://*.razorpay.com"],
-    connectSrc:["'self'","https://accounts.google.com","https://*.razorpay.com","https://api.bigdatacloud.net"],
+    connectSrc:["'self'","https://accounts.google.com","https://*.razorpay.com","https://api.bigdatacloud.net/data/reverse-geocode-client","https://api-bdc.io/data/reverse-geocode-client"],
     imgSrc:["'self'","data:","https:"],styleSrc:["'self'","'unsafe-inline'","https://accounts.google.com","https://fonts.googleapis.com"],fontSrc:["'self'","https://fonts.gstatic.com","data:"]
   }}}));
   app.use(cors({origin,credentials:true}));

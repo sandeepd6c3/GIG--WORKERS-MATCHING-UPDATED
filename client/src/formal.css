@@ -18,7 +18,12 @@ body :is(h1,h2,h3,h4,h5,h6,.brand) {font-family:inherit}
 .container {max-width:1224px}
 .site-header {background:#fff;border-bottom:1px solid var(--border-color-subtle)}
 .nav-row {height:74px}
-.brand-icon {color:white;background:var(--accent-green);border-radius:9px}
+.gm-logo {display:block;object-fit:contain;flex:none;margin-right:9px}
+.site-header .brand {color:#0b2e49}
+.site-header .brand>span:last-child {color:#007c68}
+.site-footer .gm-logo,.auth-intro .gm-logo {background:white;padding:5px;width:46px;height:42px;border-radius:9px}
+.auth-intro .gm-logo {width:66px;height:58px;margin-bottom:18px}
+@media(max-width:640px){.brand .gm-logo {width:36px;height:30px;margin-right:6px}}
 .brand {font-size:1.46rem;letter-spacing:-.055em}
 .nav-links a {font-weight:550;font-size:.94rem}
 .btn,.ui-btn {border-radius:8px;font-weight:600}
@@ -32,11 +37,21 @@ body :is(h1,h2,h3,h4,h5,h6,.brand) {font-family:inherit}
 input[type="checkbox"] {accent-color:var(--accent-green)}
 .nav-icon,.nav-toggle {color:var(--text-main)}
 .intro-wrap {padding-top:28px}
-.market-hero {display:grid;grid-template-columns:56% 44%;align-items:stretch;background:#102947;border:0;padding:0;overflow:hidden;border-radius:16px}
-.hero-content {padding:clamp(30px,3.6vw,50px) clamp(26px,3vw,44px);min-width:0;align-self:center}
-.hero-content h1 {font-size:clamp(2.4rem,4.25vw,3.85rem);letter-spacing:-.046em;line-height:1.06;color:white;font-weight:650}
-.hero-content>p {font-size:1rem;line-height:1.55;max-width:440px;margin:16px 0 24px;color:#e0e9f6}
-.hero-photo {width:100%;height:100%;min-height:0;object-fit:cover;object-position:48% 44%}
+.market-hero {
+  background:
+    repeating-radial-gradient(ellipse 45% 130% at -15% 120%,transparent 0 19px,#71d6d61c 20px,transparent 21px 29px),
+    repeating-radial-gradient(ellipse 42% 120% at 116% -25%,transparent 0 18px,#88ffe21a 19px,transparent 20px 28px),
+    linear-gradient(112deg,#0b3250,#0a2943 52%,#075757);
+  border:0;padding:0;overflow:hidden;border-radius:16px;text-align:center;
+}
+.hero-content {padding:clamp(38px,4vw,62px) 24px 32px;min-width:0}
+.hero-content h1 {max-width:none;margin-inline:auto;font-size:clamp(2.4rem,3.8vw,3.5rem);letter-spacing:-.046em;line-height:1.09;color:white;font-weight:650;text-wrap:balance}
+.hero-content h1 span {color:#80ecd3}
+.hero-content>p {font-size:1rem;line-height:1.55;max-width:680px;margin:16px auto 24px;color:#e0e9f6;text-wrap:balance}
+.hero-content .market-search {max-width:760px;margin:auto}
+.hero-content .location-tools {justify-content:center}
+.hero-content .search-submit {background:#007461;border-color:#007461}
+.hero-content .search-submit:hover {background:#005849}
 .market-search .search-bar-container {background:white;border:1px solid #cfd9e6;flex-wrap:nowrap;gap:4px;padding:6px;border-radius:10px}
 .search-input-box {padding-inline:10px;gap:8px;min-width:0}
 .search-input-box input {font-size:.94rem}
@@ -87,13 +102,11 @@ input[type="checkbox"] {accent-color:var(--accent-green)}
 .main-content [style*="color: rgb(129, 140, 248)"] {color:#4338a4!important}
 @media(max-width:1050px){
  .service-catalog {grid-template-columns:repeat(4,minmax(0,1fr))}
- .market-hero {grid-template-columns:60% 40%}
  .hero-content {padding:30px 24px}
  .search-input-box input {font-size:16px}
 }
 @media(max-width:850px){
  .service-catalog {grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
- .market-hero {grid-template-columns:56% 44%}
  .market-search .search-bar-container {display:grid;grid-template-columns:minmax(0,1fr)}
  .search-divider {display:none}
  .search-input-box+.search-divider+.search-input-box {border-top:1px solid var(--border-color)}
@@ -105,7 +118,6 @@ input[type="checkbox"] {accent-color:var(--accent-green)}
  .nav-row {height:60px}
  .intro-wrap {padding-top:14px}
  .market-hero {display:flex;flex-direction:column;border-radius:12px}
- .hero-photo {order:-1;height:clamp(125px,35vw,180px);object-position:center 38%}
  .hero-content {padding:21px 18px;width:100%}
  .hero-content h1 {font-size:clamp(1.8rem,7.65vw,2.4rem)!important}
  .hero-content>p {font-size:.89rem;margin:10px 0 16px}

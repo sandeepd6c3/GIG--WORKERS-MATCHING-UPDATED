@@ -1,0 +1,5 @@
+india-cities.json is derived from GeoNames, https://download.geonames.org/export/dump/IN.zip
+© GeoNames contributors, https://www.geonames.org/
+Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+Filtered to Indian populated places (PPL, PPLA, PPLA2–4, PPLC) with population >= 15000.
+Only ASCII name and coordinates rounded to three decimal places are retained.

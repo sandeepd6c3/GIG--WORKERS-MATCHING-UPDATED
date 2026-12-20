@@ -56,6 +56,19 @@ with sync_playwright() as p:
     assert 'category=' in page.url and 'location=Bhilwara' in page.url
     page.get_by_role('button',name='Clear filters').click()
     page.wait_for_url('**/workers')
+    page.goto(base)
+    assert not page.locator('.hero-photo').count()
+    page.locator('.gm-logo').evaluate_all("imgs=>Promise.all(imgs.map(img=>img.decode()))")
+    assert page.locator('.gm-logo').count() >= 2
+    ctx.set_geolocation({'latitude':26.9124,'longitude':75.7873,'accuracy':40})
+    page.route('https://api.bigdatacloud.net/**',lambda r:r.abort())
+    page.get_by_role('button',name='Use my location').click()
+    page.get_by_text('Nearby city: Jaipur').wait_for(timeout=8000)
+    assert page.get_by_label('City or area').input_value()=='Jaipur'
+    page.get_by_label('City or area').fill('Ajmer')
+    page.get_by_role('button',name='Search',exact=True).click()
+    page.wait_for_url('**/workers?**')
+    assert 'location=Ajmer' in page.url
     page.evaluate("sessionStorage.removeItem('gigmatch_service_city')")
     ctx.clear_permissions()
    if width==390 and role=='admin':

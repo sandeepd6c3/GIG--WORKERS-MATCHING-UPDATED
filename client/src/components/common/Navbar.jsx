@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Menu, X, Bell, LogOut, Home, Search, LayoutGrid, CalendarDays, UserRound, BriefcaseBusiness, ClipboardCheck, Star, LayoutDashboard } from 'lucide-react';
+import { Menu, X, Bell, LogOut, Home, Search, LayoutGrid, CalendarDays, UserRound, BriefcaseBusiness, ClipboardCheck, Star, LayoutDashboard } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 import { useNotification } from '../../context/NotificationContext';
 
@@ -43,7 +43,7 @@ export default function Navbar() {
   return <>
     <header className="site-header">
       <nav className="container nav-row" aria-label="Main navigation">
-        <Link className="brand" to={home}><span className="brand-icon"><ShieldCheck size={23}/></span>Gig<span>Match</span></Link>
+        <Link className="brand" to={home}><img className="gm-logo" src="/gm-logo.png" width="44" height="36" alt=""/>Gig<span>Match</span></Link>
         <div className="nav-links">{links.map(([to,label]) => <NavLink key={to} to={to}>{label}</NavLink>)}</div>
         <div className="nav-actions">{notification}{account}{controls}</div>
         <div className="mobile-header-actions">
