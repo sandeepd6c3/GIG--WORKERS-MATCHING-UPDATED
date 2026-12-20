@@ -1,4 +1,5 @@
 import Worker from '../models/Worker.js';
+import Category from '../models/Category.js';
 import {publicWorker} from '../utils/publicWorker.js';
 
 /**
@@ -149,7 +150,21 @@ export const calculateMatchScore = (worker, requirements) => {
  * Finds and ranks verified workers matching customer request
  */
 export const rankMatchingWorkers = async (requirements = {}) => {
-  const eligibleWorkers = (await Worker.find({isVerified:true,isAvailable:true}).populate({path:'userId',select:'name avatar',match:{isActive:true}}).limit(500)).filter(w=>w.userId);
+  const filter = {isVerified:true,isAvailable:true};
+  if (requirements.category) {
+    const category = await Category.findOne({slug:requirements.category}).select('name').lean();
+    if (!category) return [];
+    filter.categoryName = category.name;
+  }
+  if (requirements.location?.trim()) {
+    // Existing worker profiles store a service city/area, not geographic coordinates.
+    // Require a complete literal city/area phrase, never a substring or regex supplied by a user.
+    const city = requirements.location.split(',')[0].trim();
+    if (!city) return [];
+    const escaped = city.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.location = {$regex: '(^|[\\s,;/()-])'+escaped+'($|[\\s,;/()-])', $options:'i'};
+  }
+  const eligibleWorkers = (await Worker.find(filter).populate({path:'userId',select:'name avatar',match:{isActive:true}}).limit(500)).filter(w=>w.userId);
   const ranked = eligibleWorkers.map(worker => {
     const { matchScore, breakdown } = calculateMatchScore(worker, requirements);
     return {

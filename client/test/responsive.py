@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 import os
 base=os.environ.get('UI_TEST_URL','http://127.0.0.1:4183')
-cats=[dict(_id=str(i),name=n,slug=n.lower(),description='Local '+n.lower()+' services for your home and business.',icon=icon) for i,(n,icon) in enumerate([('Electrical','Zap'),('Plumbing','Wrench'),('Cleaning','Sparkles'),('Carpentry','Hammer'),('Tutoring','BookOpen'),('Painting','Paintbrush'),('Moving','Truck'),('Computer repair','Monitor')])]
+cats=[dict(_id=str(i),name=n,slug=n.lower(),description='Local '+n.lower()+' services for your home and business.',icon=icon) for i,(n,icon) in enumerate([('Electrical','Zap'),('Plumbing','Wrench'),('Cleaning','Sparkles'),('Carpentry','Hammer'),('Tutoring','BookOpen'),('Painting','Paintbrush'),('Moving','Truck'),('Computer repair','Monitor'),('AC service','AirVent'),('Refrigerator','Refrigerator'),('Washing machine','WashingMachine'),('Water purifier','Droplets'),('Pest control','Bug'),('Grooming','Scissors'),('Beauty','Brush'),('Mobile repair','Smartphone'),('Gardening','Flower2'),('Photography','Camera'),('Fitness','Dumbbell'),('Appliance repair','Wrench')])]
 worker=dict(_id='worker1',name='Example Professional',title='Residential Electrician',categoryName='Electrical',category='Electrical',location='Jaipur, Rajasthan',hourlyRate=450,isVerified=True,isAvailable=True,rating=4.7,reviewsCount=4,completedJobs=12,skills=['Wiring','Repair','Installation'],bio='Residential and commercial electrical repair and installation.')
 booking=dict(_id='b1',workerName=worker['name'],customerName='Example Customer',category='Electrical',date='2027-01-02',time='10:00',address='Example residential address, Jaipur',totalAmount=900,status='pending')
 paths={'guest':[('/', 'Browse services'),('/workers','Worker directory'),('/categories','Service categories'),('/workers/worker1','Request booking'),('/login','Sign in'),('/register','Create an account')], 'customer':[('/my-bookings','My Bookings'),('/booking/worker1','Book Gig Worker'),('/profile','Profile')], 'worker':[('/worker/dashboard','Worker Dashboard'),('/worker/profile','Service profile'),('/worker/bookings','Booking'),('/worker/verification','Service profile review')], 'admin':[('/admin/dashboard','Platform Overview'),('/admin/users','User Management'),('/admin/verification','Pending profile reviews')]}
@@ -17,6 +17,7 @@ with sync_playwright() as p:
    route.fulfill(json=data)
   ctx.route('**/api/v1/**',handle)
   ctx.route('https://**/*',lambda r:r.abort())
+  ctx.route('https://api.bigdatacloud.net/data/reverse-geocode-client?**',lambda r:r.fulfill(json={'city':'Bhilwara','locality':'Bhilwara','countryCode':'IN'},headers={'Access-Control-Allow-Origin':'*'}))
   page=ctx.new_page(); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   for width in [320,390,768,1440]:
    page.set_viewport_size({'width':width,'height':844})
@@ -35,6 +36,21 @@ with sync_playwright() as p:
    if width==390 and role=='guest':
     page.goto(base); page.get_by_role('button',name='Open menu').click(); assert page.get_by_role('navigation',name='Mobile menu').is_visible();page.keyboard.press('Escape');assert not page.get_by_role('navigation',name='Mobile menu').count()
     page.get_by_role('textbox',name='Service or skill').fill('electrician');page.get_by_role('textbox',name='City or area').fill('Jaipur');page.get_by_role('button',name='Search',exact=True).click();page.wait_for_url('**/workers?**');page.get_by_text('94% match score').wait_for()
+    # Simulated GPS permission and provider response only: never query the live provider in CI.
+    ctx.set_geolocation({'latitude':25.35,'longitude':74.63})
+    ctx.grant_permissions(['geolocation'])
+    page.goto(base);page.get_by_role('button',name='Use my location').click()
+    page.get_by_role('textbox',name='City or area').wait_for()
+    page.wait_for_function("document.querySelector('[aria-label=\"City or area\"]').value === 'Bhilwara'")
+    page.get_by_text('Detected city: Bhilwara').wait_for()
+    assert page.locator('.category-card').count()==20
+    page.locator('.category-card').first.click()
+    page.wait_for_url('**/workers?**')
+    assert 'category=' in page.url and 'location=Bhilwara' in page.url
+    page.get_by_role('button',name='Clear filters').click()
+    page.wait_for_url('**/workers')
+    page.evaluate("sessionStorage.removeItem('gigmatch_service_city')")
+    ctx.clear_permissions()
    if width==390 and role=='admin':
     page.goto(base+'/admin/users');page.get_by_role('combobox').select_option('/admin/verification');page.wait_for_url('**/admin/verification');assert page.get_by_role('button',name='Approve listing').is_disabled();page.get_by_role('checkbox').check();assert page.get_by_role('button',name='Approve listing').is_enabled()
   print(role,'page errors:',errors)

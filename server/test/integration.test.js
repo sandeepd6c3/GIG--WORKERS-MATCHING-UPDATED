@@ -8,6 +8,7 @@ import User from '../models/User.js';
 import Worker from '../models/Worker.js';
 import {bootstrapAdmin} from '../services/adminBootstrap.js';
 import Category from '../models/Category.js';
+import {initializeCategories,DEFAULT_CATEGORIES} from '../services/categoryCatalog.js';
 import Verification from '../models/Verification.js';
 import Booking from '../models/Booking.js';
 import RefreshSession from '../models/RefreshSession.js';
@@ -237,4 +238,38 @@ test('isolated MongoDB customer-worker lifecycle, sessions and database persiste
   assert.equal((await call('/payments/verify','POST',{...proof,razorpaySignature:signature},token)).status,200);
   assert.equal((await Booking.findById(b.data._id)).paymentId,'pay_integration');
  });
+ await t.test('20 default categories initialize without replacing existing records',async()=>{
+  const old=await Category.findOne({name:'Appliance Repair'});
+  await Category.create({name:'Custom category',slug:'custom-service'});
+  await initializeCategories();
+  await initializeCategories();
+  const result=await call('/categories');
+  assert.equal(result.status,200);
+  assert.equal(DEFAULT_CATEGORIES.length,20);
+  assert.equal(new Set(DEFAULT_CATEGORIES.map(c=>c.slug)).size,20);
+  for(const c of DEFAULT_CATEGORIES)assert.ok(result.data.some(row=>row.name===c.name));
+  assert.equal(result.data.filter(row=>row.name==='Appliance Repair').length,1);
+  assert.equal(String(result.data.find(row=>row.name==='Appliance Repair')._id),String(old._id));
+  assert.ok(result.data.some(row=>row.slug==='custom-service'));
+ });
+ await t.test('location-only and category+city matching restrict results to approved available local listings',async()=>{
+  const local=await User.create({name:'Local listing',email:'localcity@example.test',role:'worker',password});
+  const other=await User.create({name:'Other city listing',email:'othercity@example.test',role:'worker',password});
+  const different=await User.create({name:'Other category',email:'othercat@example.test',role:'worker',password});
+  const matching=await Worker.create({userId:local._id,title:'Local electrician',categoryName:'Electrical & Wiring',location:'Bhilwara, Rajasthan',isVerified:true,isAvailable:true});
+  const foreign=await Worker.create({userId:other._id,title:'Other electrician',categoryName:'Electrical & Wiring',location:'Jaipur',isVerified:true,isAvailable:true});
+  const plumber=await Worker.create({userId:different._id,title:'Local plumber',categoryName:'Home Plumbing & Repairs',location:'Bhilwara',isVerified:true,isAvailable:true});
+  const city=await call('/matching/workers','POST',{location:'Bhilwara'});
+  assert.equal(city.status,200);
+  assert.ok(city.data.matches.some(m=>m.worker._id===String(matching._id)));
+  assert.ok(city.data.matches.some(m=>m.worker._id===String(plumber._id)));
+  assert.ok(city.data.matches.every(m=>m.worker._id!==String(foreign._id)));
+  const category=await call('/matching/workers','POST',{location:'bhilwara, Rajasthan',category:'electrical'});
+  assert.equal(category.status,200);
+  assert.deepEqual(category.data.matches.map(m=>m.worker._id),[String(matching._id)]);
+  const invalid=await call('/matching/workers','POST',{location:'.*'});
+  assert.equal(invalid.status,200);assert.equal(invalid.data.count,0);
+  assert.equal((await call('/matching/workers','POST',{location:42})).status,400);
+ });
+
 });

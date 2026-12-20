@@ -767,3 +767,25 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
   .category-card {padding:.7rem}
   .data-table td {grid-template-columns:minmax(0,1fr);gap:.2rem}
 }
+
+/* City-aware search and service catalog */
+.market-search {min-width:0}
+.search-input-box svg,.location-detect svg {color:var(--accent-green);flex-shrink:0}
+.location-tools {display:flex;align-items:center;gap:.6rem .85rem;flex-wrap:wrap;margin-top:.4rem}
+.location-detect {display:inline-flex;min-height:44px;align-items:center;gap:.45rem;color:var(--accent-green);background:transparent;border:0;font-weight:650;font-size:.9rem;cursor:pointer}
+.location-privacy {font-size:.75rem;color:var(--text-muted);line-height:1.4}
+.location-notice {font-size:.86rem;color:var(--text-secondary);margin-top:.25rem}
+.selected-city {display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;color:var(--text-secondary);font-size:.87rem}
+.selected-city svg {color:var(--accent-green)}
+.catalog-toolbar {display:flex;align-items:center;justify-content:space-between;gap:.8rem;margin:0 0 1.25rem;color:var(--text-muted);font-size:.85rem;flex-wrap:wrap}
+.category-filter {display:flex;align-items:center;gap:.65rem;width:min(100%,390px);padding:.7rem .85rem;min-height:48px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-input)}
+.category-filter svg {color:var(--accent-green);flex-shrink:0}
+.category-filter input {min-width:0;width:100%;border:0;background:transparent;color:var(--text-main);font:inherit;font-size:16px;outline:none}
+.category-filter:focus-within {border-color:var(--accent-green)}
+.service-catalog .category-card {min-height:104px}
+@media(max-width:640px){
+ .location-tools {gap:.1rem .5rem}
+ .location-privacy {width:100%}
+ .service-catalog .category-card {min-height:105px}
+ .catalog-toolbar {margin-bottom:1rem}
+}

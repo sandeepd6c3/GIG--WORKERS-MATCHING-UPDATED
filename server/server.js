@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import {bootstrapAdmin} from './services/adminBootstrap.js';
+import {initializeCategories} from './services/categoryCatalog.js';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -31,7 +32,7 @@ export function createApp(){
   app.use(helmet({crossOriginOpenerPolicy:{policy:'same-origin-allow-popups'},contentSecurityPolicy:{directives:{
     scriptSrc:["'self'","https://accounts.google.com","https://checkout.razorpay.com"],
     frameSrc:["'self'","https://accounts.google.com","https://*.razorpay.com"],
-    connectSrc:["'self'","https://accounts.google.com","https://*.razorpay.com"],
+    connectSrc:["'self'","https://accounts.google.com","https://*.razorpay.com","https://api.bigdatacloud.net"],
     imgSrc:["'self'","data:","https:"],styleSrc:["'self'","'unsafe-inline'","https://accounts.google.com","https://fonts.googleapis.com"],fontSrc:["'self'","https://fonts.gstatic.com","data:"]
   }}}));
   app.use(cors({origin,credentials:true}));
@@ -71,6 +72,7 @@ async function start(){
   await connectDB();
   // Ensure unique/TTL indexes exist before accepting traffic, including sessions and OTP.
   await Promise.all(Object.values(mongoose.models).map(model=>model.init()));
+  await initializeCategories();
   // One-time operator configuration, never issued through public signup.
   try { const status=await bootstrapAdmin(); if(status!=='disabled')console.log('Administrator bootstrap:',status); }
   catch { console.error('Administrator bootstrap refused; check configuration and existing accounts'); }
