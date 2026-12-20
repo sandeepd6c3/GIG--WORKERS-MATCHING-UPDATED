@@ -678,6 +678,8 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,te
 }
 @media(max-width:900px){
   .hero-grid {grid-template-columns:minmax(0,1fr)}
+  .profile-layout {grid-template-columns:minmax(0,1fr)!important}
+  .profile-layout .card-white[style*="sticky"] {position:static!important}
   .hero-guide {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}
   .guide-label {grid-column:1/-1;margin:0}
   .guide-item {align-items:flex-start;border-top:0;padding:0}
