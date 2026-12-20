@@ -58,7 +58,7 @@ const WorkerProfile = () => {
 
   return (
     <div className="section container" style={{ maxWidth: '650px' }}>
-      <h1 style={{ fontSize: '2rem', marginBottom: '0.4rem', color: 'var(--text-main)' }}>Worker Public Profile</h1>
+      <h1 style={{ fontSize: '2rem', marginBottom: '0.4rem', color: 'var(--text-main)' }}>Service profile</h1>
       <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Complete your service details, then request a manual profile review. Changing reviewed details requires a new approval.</p>
 
       {/* Worker Identity Header Card */}
