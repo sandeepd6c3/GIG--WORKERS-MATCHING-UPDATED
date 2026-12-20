@@ -25,9 +25,9 @@ with sync_playwright() as p:
     page.locator('main').first.wait_for()
     page.get_by_role('heading').first.wait_for()
     page.wait_for_timeout(250)
-    if not page.get_by_text(match,exact=False).count(): print('CHECK CONTENT',role,width,url,page.locator('main').first.inner_text()[:180])
+    assert page.get_by_text(match,exact=False).count(), (role,width,url,match)
     overflow=page.evaluate("() => [...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+2&&!e.closest('.data-table-wrap')&&getComputedStyle(e).position!=='absolute'}).slice(0,6).map(e=>[e.tagName,e.className.toString().slice(0,60),Math.round(e.getBoundingClientRect().right)])")
-    if overflow: print('OVERFLOW',role,width,url,overflow)
+    assert not overflow, (role,width,url,overflow)
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), (role,width,url)
     assert page.evaluate('document.querySelector(".nav-row").scrollWidth <= innerWidth + 1'), (role,width,url)
     if role=='guest' and url=='/' and width in [390,1440]: page.screenshot(path=f'/tmp/gigmatch-home-{width}.png',full_page=True)
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     page.goto(base); page.get_by_role('button',name='Open menu').click(); assert page.get_by_role('navigation',name='Mobile menu').is_visible();page.keyboard.press('Escape');assert not page.get_by_role('navigation',name='Mobile menu').count()
     page.get_by_role('textbox',name='Service or skill').fill('electrician');page.get_by_role('textbox',name='City or area').fill('Jaipur');page.get_by_role('button',name='Search',exact=True).click();page.wait_for_url('**/workers?**');page.get_by_text('94% match score').wait_for()
    if width==390 and role=='admin':
-    page.goto(base+'/admin/users');page.get_by_label('Admin section').select_option('/admin/verification');page.wait_for_url('**/admin/verification');assert page.get_by_role('button',name='Approve listing').is_disabled();page.get_by_role('checkbox').check();assert page.get_by_role('button',name='Approve listing').is_enabled()
+    page.goto(base+'/admin/users');page.get_by_role('combobox').select_option('/admin/verification');page.wait_for_url('**/admin/verification');assert page.get_by_role('button',name='Approve listing').is_disabled();page.get_by_role('checkbox').check();assert page.get_by_role('button',name='Approve listing').is_enabled()
   print(role,'page errors:',errors)
   assert not errors
   ctx.close()
