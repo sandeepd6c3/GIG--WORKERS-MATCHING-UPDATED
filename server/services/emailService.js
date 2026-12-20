@@ -4,7 +4,7 @@ import nodemailer from 'nodemailer';
 
 /**
  * Production-grade email delivery service for OTPs.
- * Supports Resend REST API and Nodemailer (SMTP).
+ * Supports Brevo and Resend REST APIs and Nodemailer (SMTP).
  * Reads all credentials strictly from environment variables.
  */
 export const sendOTPEmail = async ({ to, otp, purpose = 'authentication' }) => {
@@ -26,6 +26,32 @@ export const sendOTPEmail = async ({ to, otp, purpose = 'authentication' }) => {
       <p style="color: #94a3b8; font-size: 12px;">GigMatch AI Platform &bull; Security & Verification</p>
     </div>
   `;
+
+  // Brevo HTTPS API works on hosts that block outbound SMTP.
+  if (emailProvider === 'brevo') {
+    const apiKey = process.env.BREVO_API_KEY;
+    const senderEmail = process.env.BREVO_SENDER_EMAIL;
+    if (!apiKey || !senderEmail) {
+      throw new Error('EMAIL_SERVICE_NOT_CONFIGURED: Brevo credentials are missing');
+    }
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      signal: AbortSignal.timeout(10000),
+      headers: { 'api-key': apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { name: 'GigMatch AI', email: senderEmail },
+        to: [{ email: to }],
+        subject,
+        htmlContent,
+        textContent: 'Your GigMatch verification code is '+otp+'. It expires in 5 minutes. Do not share this code.'
+      })
+    });
+    // Never expose provider response details, OTP contents, or credentials.
+    if (!response.ok) throw new Error('Brevo email delivery failed: '+response.status);
+    const payload = await response.json();
+    if (typeof payload.messageId !== 'string' || !payload.messageId) throw new Error('Brevo did not confirm message acceptance');
+    return { success: true, provider: 'brevo' };
+  }
 
   // 2. Resend Provider
   if (emailProvider === 'resend' || process.env.RESEND_API_KEY) {
@@ -50,8 +76,7 @@ export const sendOTPEmail = async ({ to, otp, purpose = 'authentication' }) => {
     });
 
     if (!resendRes.ok) {
-      const errorText = await resendRes.text();
-      throw new Error(`Resend email delivery failed: ${resendRes.status} ${errorText}`);
+      throw new Error(`Resend email delivery failed: ${resendRes.status}`);
     }
 
     return { success: true, provider: 'resend' };
