@@ -25,7 +25,7 @@ export async function getWorkerById(req,res,next){try{
 }catch(e){next(e);}}
 export async function updateAvailability(req,res,next){try{
   if(typeof req.body.isAvailable!=='boolean')throw ApiError.badRequest('Availability must be boolean');
-  const worker=await Worker.findOneAndUpdate({userId:req.user._id},{$set:{isAvailable:req.body.isAvailable}},{new:true});
-  if(!worker)throw ApiError.notFound('Worker profile missing');
+  const worker=await Worker.findOneAndUpdate({userId:req.user._id,...(req.body.isAvailable?{isVerified:true}:{})},{$set:{isAvailable:req.body.isAvailable}},{new:true});
+  if(!worker)throw ApiError.badRequest('Approve your worker profile before accepting bookings');
   res.json({success:true,isAvailable:worker.isAvailable});
 }catch(e){next(e);}}

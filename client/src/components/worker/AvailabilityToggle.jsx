@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import useAuth from '../../hooks/useAuth';
 import workerService from '../../services/workerService';
 
@@ -7,6 +7,7 @@ const AvailabilityToggle = ({ initialAvailable = true }) => {
   const [error,setError]=useState('');
   const [isAvailable, setIsAvailable] = useState(initialAvailable);
   const [updating, setUpdating] = useState(false);
+  useEffect(()=>setIsAvailable(initialAvailable),[initialAvailable]);
 
   const handleToggle = async () => {
     setUpdating(true);setError('');

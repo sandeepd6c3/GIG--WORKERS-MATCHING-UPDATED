@@ -48,7 +48,7 @@ const WorkerProfile = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
                 <h1 style={{ fontSize: '1.8rem', color: 'var(--text-main)' }}>{worker.name}</h1>
                 <span className={`trust-badge ${badgeClass}`}>
-                  <Shield size={14} /> Verified profile
+                  <Shield size={14} /> Profile approved
                 </span>
               </div>
               <p style={{ fontSize: '1rem', color: 'var(--text-muted)', marginBottom: '0.65rem' }}>{worker.title}</p>

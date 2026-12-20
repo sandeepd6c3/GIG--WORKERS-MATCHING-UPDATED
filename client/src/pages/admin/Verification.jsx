@@ -1,75 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React,{useState,useEffect} from 'react';
 import Sidebar from '../../components/admin/Sidebar';
 import AdminNavbar from '../../components/admin/AdminNavbar';
-import DataTable from '../../components/admin/DataTable';
 import api from '../../services/api';
-import adminService from '../../services/adminService';
 import Loader from '../../components/common/Loader';
-import { ShieldCheck, CheckCircle2, XCircle } from 'lucide-react';
-
-const AdminVerification = () => {
-  const [verifications, setVerifications] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchQueue = () => {
-    adminService.getPendingVerifications()
-      .then(res => setVerifications(res))
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    fetchQueue();
-  }, []);
-
-  const handleAction = async (id, status) => {
-    try {
-      await adminService.updateVerificationStatus(id, status);
-      setVerifications(prev => prev.filter(v => v._id !== id));
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
-  const downloadDocument=async(id,kind)=>{
-    try {
-      const blob=await api.get('/admin/verifications/'+id+'/documents/'+kind,{responseType:'blob'});
-      const url=URL.createObjectURL(blob), a=document.createElement('a');
-      a.href=url;a.download=kind+'-document';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-    }catch(e){alert(e.message);}
-  };
-  const columns = [
-    { header: 'ID', accessor: '_id' },
-    { header: 'Worker Name', accessor: 'workerName', render: (row) => row.workerName || row.name || 'Worker' },
-    { header: 'Category', accessor: 'category' },
-    { header: 'Submitted Document', accessor: 'documentType', render: (row) => <div>{['identity','certificate'].map(kind=><button key={kind} className="btn btn-outline btn-sm" onClick={()=>downloadDocument(row._id,kind)}>{kind}</button>)}</div> },
-    { header: 'Actions', accessor: 'actions', render: (row) => (
-      <div style={{ display: 'flex', gap: '0.5rem' }}>
-        <button onClick={() => handleAction(row._id, 'approved')} className="btn btn-primary btn-sm">
-          <CheckCircle2 size={14} /> Approve Badge
-        </button>
-        <button onClick={() => handleAction(row._id, 'rejected')} className="btn btn-outline btn-sm" style={{ color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)' }}>
-          <XCircle size={14} /> Reject
-        </button>
-      </div>
-    )}
-  ];
-
-  return (
-    <div style={{ minHeight: 'calc(100vh - 70px)', background: 'var(--bg-page)' }}>
-      <AdminNavbar />
-      <div style={{ display: 'flex' }}>
-        <Sidebar />
-        <main style={{ flex: 1, padding: '2rem' }}>
-          <h1 style={{ fontSize: '1.8rem', marginBottom: '1.5rem' }}>Pending Worker Verification Queue</h1>
-          {loading ? (
-            <Loader label="Loading verification queue..." />
-          ) : (
-            <DataTable columns={columns} data={verifications} emptyMessage="All worker verification requests have been processed!" />
-          )}
-        </main>
-      </div>
-    </div>
-  );
-};
-
-export default AdminVerification;
+import {formatCurrency} from '../../utils/helpers';
+export default function AdminVerification(){
+ const [rows,setRows]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(null),[checks,setChecks]=useState({});
+ async function load(){setLoading(true);setError('');setChecks({});try{setRows(await api.get('/admin/verifications'));}catch(e){setError(e.message);}finally{setLoading(false);}}
+ useEffect(()=>{load()},[]);
+ async function action(row,action){setBusy(row._id);setError('');try{await api.patch('/admin/verifications/'+row._id,{action,profileFingerprint:row.profileFingerprint});setRows(r=>r.filter(v=>v._id!==row._id));}catch(e){setError(e.message);}finally{setBusy(null);}}
+ async function download(id,kind){try{const blob=await api.get('/admin/verifications/'+id+'/documents/'+kind,{responseType:'blob'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=kind+'-document';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){setError(e.message);}}
+ return <><AdminNavbar/><div style={{display:'flex'}}><Sidebar/><main className="section container"><div className="section-head"><div><h1>Pending profile reviews</h1><p>Review the submitted listing details before approving public visibility. Profile approval is not identity verification.</p></div><button className="btn btn-outline" onClick={load} disabled={loading||!!busy}>Refresh</button></div>{error&&<p role="alert" className="error-state">{error}</p>}{loading?<Loader label="Loading review queue…"/>:!rows.length?<div className="empty-state">No pending review requests.</div>:<div style={{display:'grid',gap:'1rem'}}>{rows.map(row=><article className="card-white onboarding-note" key={row._id}><h2>{row.workerName}</h2><p>{row.profile?.title} · {row.category}</p><p>{row.profile?.location} · {formatCurrency(row.profile?.rate)}/hr · {row.profile?.experience??0} years experience</p><p>{row.profile?.contactVerified?'Verified sign-in contact':'Contact not verified'}</p><p style={{whiteSpace:'pre-wrap'}}>{row.profile?.bio}</p><div className="skill-list">{row.profile?.skills?.map(s=><span key={s}>{s}</span>)}</div>{row.reviewType==='documents'&&<div>{['identity','certificate'].map(kind=><button key={kind} className="btn btn-outline btn-sm" onClick={()=>download(row._id,kind)}>Download {kind}</button>)}</div>}<label><input type="checkbox" checked={!!checks[row._id]} onChange={e=>setChecks(c=>({...c,[row._id]:e.target.checked}))}/> I reviewed this listing and approve its publication.</label><div style={{display:'flex',gap:'.75rem',flexWrap:'wrap'}}><button className="btn btn-primary" disabled={!!busy||!checks[row._id]} onClick={()=>action(row,'approve')}>Approve listing</button><button className="btn btn-outline" disabled={!!busy} onClick={()=>action(row,'reject')}>Decline</button></div></article>)}</div>}</main></div></>;
+}
