@@ -10,6 +10,7 @@ import {calculateMatchScore} from '../services/matchingService.js';
 import {publicWorker} from '../utils/publicWorker.js';
 import {normalizeIdentifier,generateSecureOTP} from '../utils/otpUtils.js';
 import {verifyGoogleCredential} from '../services/googleAuthService.js';
+import {sendOTPEmail} from '../services/emailService.js';
 import generateToken from '../utils/generateToken.js';
 import Verification from '../models/Verification.js';
 process.env.JWT_SECRET=crypto.randomBytes(32).toString('hex');
@@ -37,4 +38,33 @@ test('real HTTP endpoints fail closed while DB is unavailable',async(t)=>{
    assert.equal(res.status,503,path);
    const data=await res.json();assert(!data.token);assert(!data.data);
  }
+});
+
+test('Brevo HTTPS delivery validates configuration and acknowledgement, keeps secrets out of errors', async t => {
+  const previous = Object.fromEntries(['EMAIL_PROVIDER','BREVO_API_KEY','BREVO_SENDER_EMAIL'].map(k=>[k,process.env[k]]));
+  t.after(()=>{for(const [key,value] of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value;}});
+  process.env.EMAIL_PROVIDER='brevo';
+  delete process.env.BREVO_API_KEY;
+  delete process.env.BREVO_SENDER_EMAIL;
+  const input={to:'recipient@example.test',otp:'123456',purpose:'login'};
+  await assert.rejects(()=>sendOTPEmail(input),/NOT_CONFIGURED/);
+  process.env.BREVO_API_KEY='test-provider-key';
+  process.env.BREVO_SENDER_EMAIL='sender@example.test';
+  let status=201, body={messageId:'test-message'};
+  t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    assert.equal(url,'https://api.brevo.com/v3/smtp/email');
+    assert.equal(opts.method,'POST');
+    assert.equal(opts.headers['api-key'],'test-provider-key');
+    assert.ok(opts.signal);
+    const message=JSON.parse(opts.body);
+    assert.deepEqual(message.sender,{name:'GigMatch AI',email:'sender@example.test'});
+    assert.deepEqual(message.to,[{email:input.to}]);
+    assert.match(message.textContent,/123456/);
+    assert.match(message.htmlContent,/123456/);
+    return Response.json(body,{status});
+  });
+  assert.deepEqual(await sendOTPEmail(input),{success:true,provider:'brevo'});
+  body={};await assert.rejects(()=>sendOTPEmail(input),/did not confirm/);
+  status=401;body={error:'test-provider-key 123456'};
+  await assert.rejects(()=>sendOTPEmail(input),{message:'Brevo email delivery failed: 401'});
 });
