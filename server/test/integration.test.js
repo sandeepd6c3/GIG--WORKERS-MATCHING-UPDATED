@@ -6,6 +6,7 @@ import {MongoMemoryReplSet} from 'mongodb-memory-server';
 import {createApp} from '../server.js';
 import User from '../models/User.js';
 import Worker from '../models/Worker.js';
+import {bootstrapAdmin} from '../services/adminBootstrap.js';
 import Category from '../models/Category.js';
 import Verification from '../models/Verification.js';
 import Booking from '../models/Booking.js';
@@ -29,6 +30,18 @@ test('isolated MongoDB customer-worker lifecycle, sessions and database persiste
  const customer=await User.create({name:'Test customer',email:'customer@example.test',role:'customer',password});
  const worker=await User.create({name:'Test worker',email:'worker@example.test',role:'worker',password});
  const profile=await Worker.create({userId:worker._id,isVerified:true,isAvailable:true,hourlyRate:200,title:'Electrician'});
+ await t.test('operator-only administrator bootstrap is idempotent and never promotes existing users',async()=>{
+  assert.equal(await bootstrapAdmin({}),'disabled');
+  const env={ADMIN_EMAIL:'bootstrap@example.test',ADMIN_PASSWORD:'Strong-test-password123!'};
+  await assert.rejects(bootstrapAdmin({...env,ADMIN_EMAIL:customer.email}),/cannot change/);
+  assert.equal((await User.findById(customer._id)).role,'customer');
+  assert.equal(await bootstrapAdmin(env),'created');
+  assert.equal(await bootstrapAdmin({...env,ADMIN_PASSWORD:'Changed-test-password123!'}),'exists');
+  const created=await User.findOne({email:env.ADMIN_EMAIL}).select('+password');
+  assert.equal(created.role,'admin');assert.equal(await created.matchPassword(env.ADMIN_PASSWORD),true);
+  assert.equal(await created.matchPassword('Changed-test-password123!'),false);
+  await assert.rejects(bootstrapAdmin({...env,ADMIN_EMAIL:'second@example.test'}),/first administrator/);
+ });
  const server=createApp().listen(0,'127.0.0.1');
  await new Promise((r,j)=>{server.once('listening',r);server.once('error',j);});
  t.after(()=>new Promise(r=>server.close(r)));
