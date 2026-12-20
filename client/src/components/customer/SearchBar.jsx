@@ -36,8 +36,8 @@ const SearchBar = ({ onSearch, initialQuery = '', initialLocation = '' }) => {
         />
       </div>
 
-      <button type="submit" className="btn btn-primary" style={{ padding: '0.75rem 1.6rem', borderRadius: 'var(--radius)' }}>
-        Find Matches
+      <button type="submit" className="btn btn-primary search-submit">
+        Search
       </button>
     </form>
   );
