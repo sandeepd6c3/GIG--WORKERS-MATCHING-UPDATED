@@ -1,5 +1,10 @@
 name: Responsive UI
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'client/**'
+      - '.github/workflows/responsive-ui.yml'
   pull_request:
     paths:
       - 'client/**'
