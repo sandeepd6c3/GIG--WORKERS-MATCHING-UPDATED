@@ -1,8 +1,8 @@
 import React,{useState,useEffect} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
-import {ArrowRight,Search,CalendarCheck,UsersRound,SlidersHorizontal,MapPin} from 'lucide-react';
+import {ArrowRight,UsersRound,MapPin} from 'lucide-react';
 import SearchBar from '../../components/customer/SearchBar';
-import CategoryCard from '../../components/customer/CategoryCard';
+import {ServiceCatalog} from '../../components/customer/CategoryCard';
 import WorkerCard from '../../components/customer/WorkerCard';
 import categoryService from '../../services/categoryService';
 import workerService from '../../services/workerService';
@@ -24,18 +24,22 @@ export default function Home(){
  const directory='/workers'+(city?'?'+new URLSearchParams({location:city}):'');
  const categoryPage='/categories'+(city?'?'+new URLSearchParams({location:city}):'');
  return <>
-  <section className="market-hero"><div className="container hero-grid">
-    <div className="hero-content"><h1>Find local professionals for your next job.</h1><p>Choose a service, compare professionals and request a booking in your city.</p>
+  <section className="container intro-wrap">
+   <div className="market-hero">
+    <div className="hero-content">
+      <h1>Local services, <br/>in skilled hands.</h1>
+      <p>Find a professional near you, compare hourly rates and request a booking.</p>
       <SearchBar onSearch={search} initialLocation={city} onLocationDetected={({location})=>setCity(location)}/>
-      <div className="hero-links">{!user&&<Link to="/register?role=worker">Offer your services <ArrowRight size={16}/></Link>}</div>
     </div>
-    <div className="hero-guide"><h2 className="guide-label">How it works</h2>{[[Search,'Find a professional','Choose a service and city.'],[SlidersHorizontal,'Compare profiles','Check rates and availability.'],[CalendarCheck,'Request a booking','Pick a date and wait for acceptance.']].map(([Icon,title,desc])=><div className="guide-item" key={title}><span><Icon size={21}/></span><div><h3>{title}</h3><p>{desc}</p></div></div>)}</div>
-  </div></section>
-  <section className="section container"><div className="section-head"><div><h2>Browse services</h2>{city&&<p className="selected-city"><MapPin size={16}/> Serving {city}</p>}</div><Link className="text-link" to={categoryPage}>All categories {categories&&<span>({categories.length})</span>} <ArrowRight size={17}/></Link></div>
-   {errors.categories?<div className="empty-state" role="alert">Categories could not be loaded. <Link to={categoryPage}>Try again</Link></div>:categories===null?<div className="empty-state" role="status">Loading services…</div>:categories.length?<div className="category-grid service-catalog">{categories.map(c=><CategoryCard key={c._id||c.id} category={c} location={city}/>)}</div>:<div className="empty-state">No service categories are available yet.</div>}
+    <img className="hero-photo" src="/services/hero.webp" width="900" height="600" alt="Electrician fitting a wall switch" fetchPriority="high"/>
+   </div>
+  </section>
+  <section className="section container"><div className="section-head"><div><h2>Browse services</h2>{city&&<p className="selected-city"><MapPin size={16}/> {city}</p>}</div><Link className="text-link" to={categoryPage}>All categories {categories&&<span>({categories.length})</span>} <ArrowRight size={17}/></Link></div>
+   {errors.categories?<div className="empty-state" role="alert">Categories could not be loaded. <Link to={categoryPage}>Try again</Link></div>:categories===null?<div className="empty-state" role="status">Loading services…</div>:categories.length?<ServiceCatalog categories={categories} location={city}/>:<div className="empty-state">No service categories are available yet.</div>}
   </section>
   <section className="section section-tinted"><div className="container"><div className="section-head"><div><h2>{city?'Professionals in '+city:'Explore professionals'}</h2></div><Link className="text-link" to={directory}>View directory <ArrowRight size={17}/></Link></div>
    {errors.workers?<div className="empty-state" role="alert">Worker profiles could not be loaded. <Link to={directory}>Try again</Link></div>:workers===null?<div className="empty-state" role="status">Loading professionals…</div>:workers.length?<div className="results-grid">{workers.map(w=><WorkerCard key={w._id} worker={w}/>)}</div>:<div className="empty-state"><UsersRound size={32}/><h3>{city?'No available professionals in '+city:'No approved professionals listed yet'}</h3><p>Try another city or check back as workers become available.</p></div>}
   </div></section>
+  {!user&&<div className="container provider-invite"><h2>Offer your services on GigMatch</h2><Link className="btn btn-primary" to="/register?role=worker">Create a worker profile <ArrowRight size={17}/></Link></div>}
  </>;
 }

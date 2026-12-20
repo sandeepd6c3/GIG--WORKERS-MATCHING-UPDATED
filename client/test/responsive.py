@@ -1,7 +1,8 @@
 from playwright.sync_api import sync_playwright
 import os
 base=os.environ.get('UI_TEST_URL','http://127.0.0.1:4183')
-cats=[dict(_id=str(i),name=n,slug=n.lower(),description='Local '+n.lower()+' services for your home and business.',icon=icon) for i,(n,icon) in enumerate([('Electrical','Zap'),('Plumbing','Wrench'),('Cleaning','Sparkles'),('Carpentry','Hammer'),('Tutoring','BookOpen'),('Painting','Paintbrush'),('Moving','Truck'),('Computer repair','Monitor'),('AC service','AirVent'),('Refrigerator','Refrigerator'),('Washing machine','WashingMachine'),('Water purifier','Droplets'),('Pest control','Bug'),('Grooming','Scissors'),('Beauty','Brush'),('Mobile repair','Smartphone'),('Gardening','Flower2'),('Photography','Camera'),('Fitness','Dumbbell'),('Appliance repair','Wrench')])]
+slugs=['plumbing', 'electrical', 'cleaning', 'carpentry', 'appliances', 'tutoring', 'ac-service', 'refrigerator', 'washing-machine', 'water-purifier', 'painting', 'pest-control', 'salon', 'beauty', 'computer-support', 'mobile-repair', 'moving', 'gardening', 'photography', 'fitness']
+cats=[dict(_id=str(i),name=slug.replace('-',' ').title(),slug=slug) for i,slug in enumerate(slugs)]
 worker=dict(_id='worker1',name='Example Professional',title='Residential Electrician',categoryName='Electrical',category='Electrical',location='Jaipur, Rajasthan',hourlyRate=450,isVerified=True,isAvailable=True,rating=4.7,reviewsCount=4,completedJobs=12,skills=['Wiring','Repair','Installation'],bio='Residential and commercial electrical repair and installation.')
 booking=dict(_id='b1',workerName=worker['name'],customerName='Example Customer',category='Electrical',date='2027-01-02',time='10:00',address='Example residential address, Jaipur',totalAmount=900,status='pending')
 paths={'guest':[('/', 'Browse services'),('/workers','Worker directory'),('/categories','Service categories'),('/workers/worker1','Request booking'),('/login','Sign in'),('/register','Create an account')], 'customer':[('/my-bookings','My Bookings'),('/booking/worker1','Book Gig Worker'),('/profile','Profile')], 'worker':[('/worker/dashboard','Worker Dashboard'),('/worker/profile','Service profile'),('/worker/bookings','Booking'),('/worker/verification','Service profile review')], 'admin':[('/admin/dashboard','Platform Overview'),('/admin/users','User Management'),('/admin/verification','Pending profile reviews')]}
@@ -43,6 +44,12 @@ with sync_playwright() as p:
     page.get_by_role('textbox',name='City or area').wait_for()
     page.wait_for_function("document.querySelector('[aria-label=\"City or area\"]').value === 'Bhilwara'")
     page.get_by_text('Detected city: Bhilwara').wait_for()
+    assert page.locator('.category-card').count()==20
+    assert page.locator('.service-photo img').count()==20
+    page.locator('.service-photo img').evaluate_all("images=>Promise.all(images.map(img=>{img.loading='eager';return img.decode()}))")
+    page.get_by_role('button',name='Appliance care').click()
+    assert page.locator('.category-card').count()==5
+    page.get_by_role('button',name='All services').click()
     assert page.locator('.category-card').count()==20
     page.locator('.category-card').first.click()
     page.wait_for_url('**/workers?**')
