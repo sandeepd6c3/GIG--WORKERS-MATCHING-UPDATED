@@ -8,7 +8,7 @@ export const getMe = async(req,res,next)=>{try{
   const user=safeUser(req.user);
   if(user.role==='worker') {
     const worker=await Worker.findOne({userId:user._id}).lean();
-    if(worker) Object.assign(user,{workerId:worker._id,title:worker.title,hourlyRate:worker.hourlyRate,skills:worker.skills,location:worker.location,bio:worker.bio,isVerified:worker.isVerified,isAvailable:worker.isAvailable,categoryName:worker.categoryName,experienceYears:worker.experienceYears,verificationStatus:worker.verificationStatus});
+    if(worker) Object.assign(user,{workerId:worker._id,title:worker.title,hourlyRate:worker.hourlyRate,skills:worker.skills,location:worker.location,bio:worker.bio,isVerified:worker.isVerified,isAvailable:worker.isAvailable,categoryName:worker.categoryName,experienceYears:worker.experienceYears,verificationStatus:worker.verificationStatus,verificationMethod:worker.verificationMethod});
   }
   res.json(user);
 }catch(e){next(e);}};

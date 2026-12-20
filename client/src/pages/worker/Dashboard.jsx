@@ -5,9 +5,10 @@ import BookingCard from '../../components/worker/BookingCard';
 import bookingService from '../../services/bookingService';
 import useAuth from '../../hooks/useAuth';
 import Loader from '../../components/common/Loader';
+import api from '../../services/api';
 
 const WorkerDashboard = () => {
-  const {user}=useAuth();
+  const {user,setUser}=useAuth();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error,setError]=useState('');
@@ -20,6 +21,8 @@ const WorkerDashboard = () => {
 
   useEffect(() => {
     fetchBookings();
+    let active=true;api.get('/auth/me').then(u=>{if(active)setUser(u);}).catch(e=>{if(active)setError(e.message);});
+    return()=>{active=false;};
   }, []);
 
   const handleStatusUpdate = async (id, status) => {
@@ -39,7 +42,7 @@ const WorkerDashboard = () => {
         {user?.isVerified&&<AvailabilityToggle initialAvailable={user?.isAvailable===true} />}
       </div>
 
-      {!user?.isVerified&&<div className="card-white onboarding-note"><h3>Complete your service profile</h3><p>Your profile is not public until verification is approved. Document submissions are not currently open.</p><Link to="/worker/profile" className="btn btn-primary btn-sm">Edit service profile</Link></div>}
+      {!user?.isVerified&&<div className="card-white onboarding-note"><h3>Complete your service profile</h3><p>Your profile is not public until an admin approves your service profile.</p><Link to="/worker/profile" className="btn btn-primary btn-sm">Edit service profile</Link><Link to="/worker/verification" className="btn btn-outline btn-sm">Request profile review</Link></div>}
       <div className="dashboard-stats">{[['New requests',bookings.filter(b=>b.status==='pending').length],['Active jobs',bookings.filter(b=>['accepted','in_progress'].includes(b.status)).length],['Completed jobs',bookings.filter(b=>b.status==='completed').length]].map(([label,n])=><div className="card-white" key={label}><p>{label}</p><h2>{n}</h2></div>)}</div>
 
       <div style={{ marginBottom: '1.5rem' }}>

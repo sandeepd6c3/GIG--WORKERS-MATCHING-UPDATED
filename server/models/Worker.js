@@ -60,6 +60,7 @@ const workerSchema = new mongoose.Schema(
       type: Number,
       default: 0
     },
+    verificationMethod: {type:String,enum:['profile','documents']},
     isVerified: {
       type: Boolean,
       default: false

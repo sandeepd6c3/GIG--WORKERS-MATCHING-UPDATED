@@ -5,7 +5,7 @@ import useAuth from '../../hooks/useAuth';
 import {useNotification} from '../../context/NotificationContext';
 export const roleLinks={
   customer:[['/workers','Find workers'],['/categories','Categories'],['/my-bookings','My bookings']],
-  worker:[['/worker/dashboard','Dashboard'],['/worker/bookings','Jobs'],['/worker/profile','Service profile'],['/worker/reviews','Reviews'],['/worker/verification','Verification']],
+  worker:[['/worker/dashboard','Dashboard'],['/worker/bookings','Jobs'],['/worker/profile','Service profile'],['/worker/reviews','Reviews'],['/worker/verification','Profile review']],
   admin:[['/admin/dashboard','Admin dashboard']],
   guest:[['/workers','Find workers'],['/categories','Categories']]
 };

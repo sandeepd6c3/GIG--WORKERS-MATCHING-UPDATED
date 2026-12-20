@@ -3,6 +3,8 @@ const encrypted=new mongoose.Schema({ciphertext:Buffer,iv:Buffer,tag:Buffer,mime
 const schema=new mongoose.Schema({
   workerId:{type:mongoose.Schema.Types.ObjectId,ref:'Worker',required:true,unique:true},
   status:{type:String,enum:['pending','approved','rejected'],default:'pending'},
+  reviewType:{type:String,enum:['profile','documents'],default:'documents'},
+  profileFingerprint:String,
   identity:{type:encrypted,select:false},
   certificate:{type:encrypted,select:false},
   reviewedBy:{type:mongoose.Schema.Types.ObjectId,ref:'User'},
